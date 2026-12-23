@@ -45,6 +45,25 @@ FIELDS = ("label_asym_id", "auth_asym_id", "label_seq_id", "auth_seq_id", "pdbx_
           "pdbx_PDB_model_num", "label_atom_id", "label_alt_id", "type_symbol", "occupancy",
           "group_PDB", "Cartn_x", "Cartn_y", "Cartn_z")
 
+# The field order and filters reference_extract.py used when it screened these files. The
+# digest it recorded only reproduces under exactly this tuple, so it is kept separate from
+# the fields this module needs for its own selection.
+INVENTORY_FIELDS = ("label_asym_id", "auth_asym_id", "label_seq_id", "label_entity_id",
+                    "auth_seq_id", "pdbx_PDB_ins_code", "pdbx_PDB_model_num", "label_atom_id",
+                    "type_symbol", "occupancy", "group_PDB", "Cartn_x", "Cartn_y", "Cartn_z")
+
+
+def inventory_digest(data):
+    """Recompute the digest the inventory recorded, to prove this is the same deposition."""
+    columns = [data["_atom_site." + f] for f in INVENTORY_FIELDS]
+    digest = hashlib.sha256()
+    for row in zip(*columns, strict=True):
+        model, occupancy, element, seq = row[6], row[9], row[8], row[2]
+        if model != "1" or float(occupancy) <= 0 or seq in (".", "?") or element != "C":
+            continue
+        digest.update(("\t".join(row) + "\n").encode())
+    return digest.hexdigest()
+
 
 def read_rows(path):
     """Read a table without coercing any value, so the chain named NA survives."""
@@ -101,7 +120,7 @@ def alpha_carbons(path, label_chain, auth_chain):
         check(name in data, f"{path}: {name} is absent")
         columns.append(data[name])
 
-    best, rows = {}, []
+    best, total = {}, [0]
     for row in zip(*columns, strict=True):
         (label, auth, seq, auth_seq, insert, model, atom, alt,
          element, occupancy, record, x, y, z) = row
@@ -127,13 +146,10 @@ def alpha_carbons(path, label_chain, auth_chain):
                                       insert="" if insert in (".", "?") else insert,
                                       x=float(x), y=float(y), z=float(z),
                                       modified=record == "HETATM"))
-        rows.append(row)
+        total[0] += 1
 
     check(best, f"{path}: no alpha carbons for label chain {label_chain}")
-    digest = hashlib.sha256()
-    for row in rows:
-        digest.update(("\t".join(row) + "\n").encode())
-    return [best[i][1] for i in sorted(best)], len(rows), digest.hexdigest()
+    return [best[i][1] for i in sorted(best)], total[0], inventory_digest(data)
 
 
 def crop(atoms, start, end):
@@ -162,11 +178,19 @@ def extract(pfam, cif, destination):
     record = inventory_record(pfam, decision["pdb"], decision["auth_chain"])
     atoms, total, digest = alpha_carbons(cif, decision["label_chain"], decision["auth_chain"])
 
-    chains = record.get("chains", {}).get(decision["auth_chain"], record)
-    expected = chains.get("atom_rows_sha256")
-    if expected:
-        check(digest == expected,
-              f"{pfam}: the coordinate file does not match the one the inventory screened")
+    # The inventory keys its outer entry by author chain and its inner chains by label chain,
+    # so looking the digest up by author chain finds it only when the two happen to agree.
+    chains = record.get("chains", {})
+    label = decision["label_chain"]
+    check(label in chains,
+          f"{pfam}: the inventory recorded no chain {label}, only {sorted(chains)}")
+    expected = chains[label].get("atom_rows_sha256")
+    check(expected,
+          f"{pfam}: the inventory recorded no atom digest for chain {label}, so this "
+          "download cannot be shown to be the deposition that was screened")
+    check(digest == expected,
+          f"{pfam}: the coordinate file does not match the one the inventory screened, "
+          "so the deposition has changed since the reference was chosen")
 
     print(f"{pfam}  {decision['pdb']} auth {decision['auth_chain']} label "
           f"{decision['label_chain']}  {len(atoms)} observed positions, "
