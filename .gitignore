@@ -53,3 +53,8 @@ reviews/sequence-benchmark/reference-2026-12-22/*.zip
 # Python bytecode caches, created whenever a module in the tree is imported.
 __pycache__/
 *.pyc
+
+# Clean-version build artifacts. "make final" in pnas/ regenerates main-clean.pdf and
+# si-appendix-clean.pdf from the same sources as the marked build, so they are not tracked.
+pnas/main-clean.*
+pnas/si-appendix-clean.*

@@ -18,6 +18,9 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{caption}
 
+% Revision marking by reviewer, shared with main.tex.
+\input{revision-marks}
+
 % SI numbering: S-prefixed figures, tables, sections
 \renewcommand{\thefigure}{S\arabic{figure}}
 \renewcommand{\thetable}{S\arabic{table}}
@@ -819,7 +822,7 @@ Family & Method & KL$_{\mathrm{AA}}$ & Novelty & SeqID & MI $r$ \\
 %% ═══════════════════════════════════════════════════════════════════════
 \section{PCA Variance Threshold Sensitivity}\label{si:pca-sensitivity}
 
-To assess whether the default 95\% variance threshold for PCA dimensionality reduction is a fragile design choice, and to identify the minimum information content needed for reliable generation, we repeated the full SA generation pipeline at eleven retained-variance thresholds spanning 50\% to 99\%. For each family and threshold, we constructed the memory matrix, identified the critical temperature $\beta^*$ via the entropy inflection criterion, and generated 150 sequences (30 chains $\times$ 5 samples) at $\beta_{\mathrm{gen}} = \max(\lceil 2\beta^* \rceil, 5)$. Table~\ref{tab:pca-sensitivity} reports six representative thresholds for all eight families.
+To assess whether the default 95\% variance threshold for PCA dimensionality reduction is a fragile design choice, and to identify the minimum information content needed for reliable generation, we repeated the full SA generation pipeline at eleven retained-variance thresholds spanning 50\% to 99\%. For each family and threshold, we constructed the memory matrix, identified the critical temperature $\beta^*$ via the entropy inflection criterion, and generated 150 sequences (30 chains $\times$ 5 samples) at \gfix{$\beta_{\mathrm{gen}} = \mathrm{round}(\max(2\beta^*, 5))$}. Table~\ref{tab:pca-sensitivity} reports six representative thresholds for all eight families.
 
 The results revealed two regimes separated by a transition near 70--75\% retained variance. Above this threshold, generation quality was robust: KL divergence remained below 0.09 in every condition, novelty broadly increased with the variance threshold (higher $d$ provides more dimensions for exploration), and nearest sequence identity was essentially constant within each family. The critical temperature $\beta^*$ was largely insensitive to the threshold: in six of eight families, $\beta^*$ was identical across all eleven thresholds, reflecting the discrete resolution of the entropy inflection search grid. Below 70\% retained variance, compositional fidelity began to degrade in the more diverse families. The clearest example was the WW domain ($K{=}420$), where KL divergence was $0.03$ at 80\% but rose to $0.15$ at 50\%, a five-fold increase indicating that discarded principal components encoded position-specific conservation patterns needed for faithful generation. By contrast, families with lower intrinsic diversity (PDZ, Pkinase, Defensin\_beta) were nearly flat across the entire range because their first few principal components already captured the relevant variation. The transition was thus family-dependent, governed by the alignment's spectral structure: families whose eigenvalue spectrum decays slowly required more principal components to preserve compositional fidelity, while compact families tolerated aggressive compression. These findings establish that the 95\% default lies within the robust regime and that practitioners can safely vary the threshold between 75\% and 99\% without substantially affecting output quality.
 
@@ -940,7 +943,7 @@ After PCA, we normalize each projected vector to unit $L_2$ norm: $\mathbf{m}_k 
 \STATE Set $K_p \leftarrow \min(K,20)$ and evaluate 50 log-spaced $\beta$ values in $[0.1,500]$
 \STATE For $i=1,\ldots,K_p$, compute $\mathbf{p}_i(\beta)=\operatorname{softmax}(\beta\,\hat{\mathbf{X}}^\top\mathbf{m}_i)$ and $H_i(\beta)=-\sum_{k=1}^{K} p_{ik}(\beta)\log p_{ik}(\beta)$
 \STATE Set $\beta^*$ to the entropy inflection point of $\bar H(\beta)=K_p^{-1}\sum_i H_i(\beta)$ on this grid
-\STATE Set $\beta_{\mathrm{gen}} \leftarrow \max\!\bigl(\lceil 2\beta^* \rceil,\; 5\bigr)$
+\STATE \gfix{Set $\beta_{\mathrm{gen}} \leftarrow \mathrm{round}\!\bigl(\max(2\beta^*,\; 5)\bigr)$}
 \STATE \textbf{Multi-chain Langevin sampling:}
 \STATE $\mathcal{G} \leftarrow \emptyset$
 \FOR{$c = 1, \ldots, N_c$}

@@ -1,0 +1,66 @@
+% Revision marking for PNASNEXUS-2026-01356.
+%
+% Colors every revised passage by what prompted it, so the marked manuscript shows the
+% editor which reviewer each change answers:
+%
+%   \rone{...}   changed in response to Reviewer #1
+%   \rtwo{...}   changed in response to Reviewer #2
+%   \gfix{...}   corrected on our own reanalysis, not requested by either reviewer
+%   \cut{...}    text removed from the submitted version
+%
+% The same source produces both deliverables. Compiling normally marks the changes;
+% defining \cleanversion removes every mark and deletes the \cut passages, leaving plain
+% text. The Makefile builds main-marked.pdf and main-clean.pdf from this one file, so the
+% two can never drift apart.
+%
+% Both documents input this file. main.tex uses pnas-new.cls, which already loads xcolor
+% without options; si-appendix.tex is a plain article class and does not load it at all.
+% Requesting xcolor here without options therefore works for both, because an option clash
+% can only arise when the second request adds an option the first did not have.
+
+\newif\ifmarkrevisions
+\markrevisionstrue
+\ifdefined\cleanversion
+  \markrevisionsfalse
+\fi
+
+\usepackage{xcolor}
+% ulem is loaded with normalem so it does not redefine \emph.
+\usepackage[normalem]{ulem}
+
+% Chosen to stay distinguishable in grayscale print: the reviewer colors differ in
+% lightness as well as hue, and the correction color is the darkest of the three.
+\definecolor{revone}{rgb}{0.00,0.33,0.80}
+\definecolor{revtwo}{rgb}{0.70,0.00,0.60}
+\definecolor{revfix}{rgb}{0.62,0.29,0.00}
+\definecolor{revcut}{rgb}{0.45,0.45,0.45}
+
+\ifmarkrevisions
+  \newcommand{\rone}[1]{\textcolor{revone}{#1}}
+  \newcommand{\rtwo}[1]{\textcolor{revtwo}{#1}}
+  \newcommand{\gfix}[1]{\textcolor{revfix}{#1}}
+  \newcommand{\cut}[1]{\textcolor{revcut}{\sout{#1}}}
+\else
+  \newcommand{\rone}[1]{#1}
+  \newcommand{\rtwo}[1]{#1}
+  \newcommand{\gfix}[1]{#1}
+  \newcommand{\cut}[1]{}
+\fi
+
+% A key for the marked manuscript. Prints nothing in the clean version, so it can be left
+% in place in both documents.
+\newcommand{\revisionlegend}{%
+  \ifmarkrevisions
+    \begin{center}
+    \fbox{\parbox{0.92\linewidth}{%
+      \small\textbf{Guide to the marked manuscript.}
+      \textcolor{revone}{Blue marks text changed in response to Reviewer~\#1.}
+      \textcolor{revtwo}{Purple marks text changed in response to Reviewer~\#2.}
+      \textcolor{revfix}{Brown marks corrections we identified ourselves during reanalysis,
+      which neither reviewer requested.}
+      \textcolor{revcut}{\sout{Struck grey text was removed from the submitted version.}}
+      An unmarked passage is unchanged.%
+    }}
+    \end{center}
+  \fi
+}

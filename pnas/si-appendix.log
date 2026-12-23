@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  23 JUN 2026 12:29
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.3.8)  23 DEC 2026 11:02
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -376,74 +376,105 @@ Package caption Info: Standard document class detected.
 Package caption Info: float package is loaded.
 Package caption Info: hyperref package is loaded.
 )
-LaTeX Font Info:    Trying to load font information for T1+phv on input line 32
+(./revision-marks.tex
+(/usr/local/texlive/2025/texmf-dist/tex/latex/xcolor/xcolor.sty
+Package: xcolor 2024/09/29 v3.02 LaTeX color extensions (UK)
+
+(/usr/local/texlive/2025/texmf-dist/tex/latex/graphics-cfg/color.cfg
+File: color.cfg 2016/01/02 v1.6 sample color configuration
+)
+Package xcolor Info: Driver file: pdftex.def on input line 274.
+
+(/usr/local/texlive/2025/texmf-dist/tex/latex/graphics/mathcolor.ltx)
+Package xcolor Info: Model `cmy' substituted by `cmy0' on input line 1349.
+Package xcolor Info: Model `hsb' substituted by `rgb' on input line 1353.
+Package xcolor Info: Model `RGB' extended on input line 1365.
+Package xcolor Info: Model `HTML' substituted by `rgb' on input line 1367.
+Package xcolor Info: Model `Hsb' substituted by `hsb' on input line 1368.
+Package xcolor Info: Model `tHsb' substituted by `hsb' on input line 1369.
+Package xcolor Info: Model `HSB' substituted by `hsb' on input line 1370.
+Package xcolor Info: Model `Gray' substituted by `gray' on input line 1371.
+Package xcolor Info: Model `wave' substituted by `hsb' on input line 1372.
+)
+(/usr/local/texlive/2025/texmf-dist/tex/generic/ulem/ulem.sty
+\UL@box=\box56
+\UL@hyphenbox=\box57
+\UL@skip=\skip61
+\UL@hook=\toks29
+\UL@height=\dimen187
+\UL@pe=\count311
+\UL@pixel=\dimen188
+\ULC@box=\box58
+Package: ulem 2019/11/18
+\ULdepth=\dimen189
+))
+LaTeX Font Info:    Trying to load font information for T1+phv on input line 35
 .
 
 (/usr/local/texlive/2025/texmf-dist/tex/latex/psnfss/t1phv.fd
 File: t1phv.fd 2020/03/25 scalable font definitions for T1/phv.
 )
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
-(Font)              scaled to size 9.49997pt on input line 32.
+(Font)              scaled to size 9.49997pt on input line 35.
 
 (/usr/local/texlive/2025/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
 File: l3backend-pdftex.def 2024-05-08 L3 backend support: PDF output (pdfTeX)
-\l__color_backend_stack_int=\count311
-\l__pdf_internal_box=\box56
+\l__color_backend_stack_int=\count312
+\l__pdf_internal_box=\box59
 )
 (./si-appendix.aux)
 \openout1 = `si-appendix.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 32.
-LaTeX Font Info:    ... okay on input line 32.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 32.
-LaTeX Font Info:    ... okay on input line 32.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 32.
-LaTeX Font Info:    ... okay on input line 32.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 32.
-LaTeX Font Info:    ... okay on input line 32.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 32.
-LaTeX Font Info:    ... okay on input line 32.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 32.
-LaTeX Font Info:    ... okay on input line 32.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 32.
-LaTeX Font Info:    ... okay on input line 32.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 32.
-LaTeX Font Info:    ... okay on input line 32.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 32.
-LaTeX Font Info:    ... okay on input line 32.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 35.
+LaTeX Font Info:    ... okay on input line 35.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 35.
+LaTeX Font Info:    ... okay on input line 35.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 35.
+LaTeX Font Info:    ... okay on input line 35.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 35.
+LaTeX Font Info:    ... okay on input line 35.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 35.
+LaTeX Font Info:    ... okay on input line 35.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 35.
+LaTeX Font Info:    ... okay on input line 35.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 35.
+LaTeX Font Info:    ... okay on input line 35.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 35.
+LaTeX Font Info:    ... okay on input line 35.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 35.
+LaTeX Font Info:    ... okay on input line 35.
 
 (/usr/local/texlive/2025/texmf-dist/tex/context/base/mkii/supp-pdf.mkii
 [Loading MPS to PDF converter (version 2006.09.02).]
-\scratchcounter=\count312
-\scratchdimen=\dimen187
-\scratchbox=\box57
-\nofMPsegments=\count313
-\nofMParguments=\count314
-\everyMPshowfont=\toks29
-\MPscratchCnt=\count315
-\MPscratchDim=\dimen188
-\MPnumerator=\count316
-\makeMPintoPDFobject=\count317
-\everyMPtoPDFconversion=\toks30
+\scratchcounter=\count313
+\scratchdimen=\dimen190
+\scratchbox=\box60
+\nofMPsegments=\count314
+\nofMParguments=\count315
+\everyMPshowfont=\toks30
+\MPscratchCnt=\count316
+\MPscratchDim=\dimen191
+\MPnumerator=\count317
+\makeMPintoPDFobject=\count318
+\everyMPtoPDFconversion=\toks31
 ) (/usr/local/texlive/2025/texmf-dist/tex/latex/epstopdf-pkg/epstopdf-base.sty
 Package: epstopdf-base 2020-01-24 v2.11 Base part for package epstopdf
+
+(/usr/local/texlive/2025/texmf-dist/tex/latex/grfext/grfext.sty
+Package: grfext 2019/12/03 v1.3 Manage graphics extensions (HO)
+)
 Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
 85.
+Package grfext Info: Graphics extension search list:
+(grfext)             [.pdf,.png,.jpg,.mps,.jpeg,.jbig2,.jb2,.PDF,.PNG,.JPG,.JPE
+G,.JBIG2,.JB2,.eps]
+(grfext)             \AppendGraphicsExtensions on input line 504.
 
 (/usr/local/texlive/2025/texmf-dist/tex/latex/latexconfig/epstopdf-sys.cfg
 File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
 e
 ))
-(/usr/local/texlive/2025/texmf-dist/tex/latex/graphics/color.sty
-Package: color 2024/06/23 v1.3e Standard LaTeX Color (DPC)
-
-(/usr/local/texlive/2025/texmf-dist/tex/latex/graphics-cfg/color.cfg
-File: color.cfg 2016/01/02 v1.6 sample color configuration
-)
-Package color Info: Driver file: pdftex.def on input line 149.
-
-(/usr/local/texlive/2025/texmf-dist/tex/latex/graphics/mathcolor.ltx))
-Package hyperref Info: Link coloring ON on input line 32.
+Package hyperref Info: Link coloring ON on input line 35.
 
 (./si-appendix.out) (./si-appendix.out)
 \@outlinefile=\write3
@@ -487,28 +518,28 @@ Package hyperref Info: Link coloring ON on input line 32.
 Package caption Info: Begin \AtBeginDocument code.
 Package caption Info: End \AtBeginDocument code.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
-(Font)              scaled to size 16.41594pt on input line 34.
+(Font)              scaled to size 16.41594pt on input line 37.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
-(Font)              scaled to size 11.39996pt on input line 34.
-LaTeX Font Info:    Trying to load font information for U+msa on input line 34.
+(Font)              scaled to size 11.39996pt on input line 37.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 37.
 
 (/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsa.fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 34.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 37.
 
 
 (/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsb.fd
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 )
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
-(Font)              scaled to size 13.67995pt on input line 35.
+(Font)              scaled to size 13.67995pt on input line 38.
 LaTeX Font Info:    Font shape `T1/phv/b/n' will be
-(Font)              scaled to size 13.67995pt on input line 35.
+(Font)              scaled to size 13.67995pt on input line 38.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
-(Font)              scaled to size 6.64998pt on input line 47.
+(Font)              scaled to size 6.64998pt on input line 50.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
-(Font)              scaled to size 4.74998pt on input line 47.
+(Font)              scaled to size 4.74998pt on input line 50.
 
 
 [1
@@ -518,25 +549,25 @@ al/texlive/2025/texmf-dist/fonts/enc/dvips/base/8r.enc}]
 <figs/aa_freq_example.pdf, id=123, 702.625pt x 501.875pt>
 File: figs/aa_freq_example.pdf Graphic file (type pdf)
 <use figs/aa_freq_example.pdf>
-Package pdftex.def Info: figs/aa_freq_example.pdf  used on input line 105.
+Package pdftex.def Info: figs/aa_freq_example.pdf  used on input line 108.
 (pdftex.def)             Requested size: 422.77664pt x 301.99266pt.
 LaTeX Font Info:    Font shape `T1/phv/b/n' will be
-(Font)              scaled to size 9.49997pt on input line 106.
+(Font)              scaled to size 9.49997pt on input line 109.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
-(Font)              scaled to size 8.54997pt on input line 121.
+(Font)              scaled to size 8.54997pt on input line 124.
 
 
 [2 <./figs/aa_freq_example.pdf>]
 <figs/scaling_composite.pdf, id=146, 903.375pt x 702.625pt>
 File: figs/scaling_composite.pdf Graphic file (type pdf)
 <use figs/scaling_composite.pdf>
-Package pdftex.def Info: figs/scaling_composite.pdf  used on input line 248.
+Package pdftex.def Info: figs/scaling_composite.pdf  used on input line 251.
 (pdftex.def)             Requested size: 469.75502pt x 365.3671pt.
 <figs/structure_validation_esmfold_af2.pdf, id=150, 1104.125pt x 803.0pt>
 File: figs/structure_validation_esmfold_af2.pdf Graphic file (type pdf)
 <use figs/structure_validation_esmfold_af2.pdf>
 Package pdftex.def Info: figs/structure_validation_esmfold_af2.pdf  used on inp
-ut line 281.
+ut line 284.
 (pdftex.def)             Requested size: 469.75502pt x 341.6442pt.
 
 
@@ -545,14 +576,14 @@ ut line 281.
 File: figs/esmfold_af2_concordance.pdf Graphic file (type pdf)
 <use figs/esmfold_af2_concordance.pdf>
 Package pdftex.def Info: figs/esmfold_af2_concordance.pdf  used on input line 2
-88.
+91.
 (pdftex.def)             Requested size: 328.82707pt x 146.14499pt.
 LaTeX Font Info:    Font shape `T1/phv/b/n' will be
-(Font)              scaled to size 11.39996pt on input line 293.
+(Font)              scaled to size 11.39996pt on input line 296.
 LaTeX Font Info:    Font shape `T1/phv/m/it' in size <10> not available
-(Font)              Font shape `T1/phv/m/sl' tried instead on input line 322.
+(Font)              Font shape `T1/phv/m/sl' tried instead on input line 325.
 LaTeX Font Info:    Font shape `T1/phv/m/sl' will be
-(Font)              scaled to size 9.49997pt on input line 322.
+(Font)              scaled to size 9.49997pt on input line 325.
 
 
 [4 <./figs/scaling_composite.pdf>]
@@ -562,7 +593,7 @@ LaTeX Font Info:    Font shape `T1/phv/m/sl' will be
 File: figs/sequence_analysis_kunitz.pdf Graphic file (type pdf)
 <use figs/sequence_analysis_kunitz.pdf>
 Package pdftex.def Info: figs/sequence_analysis_kunitz.pdf  used on input line 
-358.
+361.
 (pdftex.def)             Requested size: 469.75502pt x 257.60872pt.
 
 
@@ -571,18 +602,18 @@ Package pdftex.def Info: figs/sequence_analysis_kunitz.pdf  used on input line
 File: figs/mi_covariation_scatter.pdf Graphic file (type pdf)
 <use figs/mi_covariation_scatter.pdf>
 Package pdftex.def Info: figs/mi_covariation_scatter.pdf  used on input line 39
-5.
+8.
 (pdftex.def)             Requested size: 469.75502pt x 156.58589pt.
 <figs/mi_covariation_barplot.pdf, id=198, 828.09375pt x 339.2675pt>
 File: figs/mi_covariation_barplot.pdf Graphic file (type pdf)
 <use figs/mi_covariation_barplot.pdf>
 Package pdftex.def Info: figs/mi_covariation_barplot.pdf  used on input line 40
-2.
+5.
 (pdftex.def)             Requested size: 469.75502pt x 192.463pt.
 <figs/defensin_biophysics.pdf, id=202, 903.375pt x 702.625pt>
 File: figs/defensin_biophysics.pdf Graphic file (type pdf)
 <use figs/defensin_biophysics.pdf>
-Package pdftex.def Info: figs/defensin_biophysics.pdf  used on input line 416.
+Package pdftex.def Info: figs/defensin_biophysics.pdf  used on input line 419.
 (pdftex.def)             Requested size: 422.77664pt x 328.82932pt.
 
 
@@ -600,9 +631,9 @@ Package pdftex.def Info: figs/defensin_biophysics.pdf  used on input line 416.
 
 [13]
 Package hyperref Info: bookmark level for unknown algorithm defaults to 0 on in
-put line 928.
+put line 931.
 LaTeX Font Info:    Font shape `T1/phv/m/n' will be
-(Font)              scaled to size 7.59998pt on input line 932.
+(Font)              scaled to size 7.59998pt on input line 935.
 
 
 [14]
@@ -611,20 +642,20 @@ LaTeX Font Info:    Font shape `T1/phv/m/n' will be
 <figs/analytical_beta_star.pdf, id=493, 1505.625pt x 903.375pt>
 File: figs/analytical_beta_star.pdf Graphic file (type pdf)
 <use figs/analytical_beta_star.pdf>
-Package pdftex.def Info: figs/analytical_beta_star.pdf  used on input line 980.
+Package pdftex.def Info: figs/analytical_beta_star.pdf  used on input line 983.
 
 (pdftex.def)             Requested size: 328.82707pt x 197.29575pt.
 <figs/bifurcation_analysis.pdf, id=494, 1405.25pt x 803.0pt>
 File: figs/bifurcation_analysis.pdf Graphic file (type pdf)
 <use figs/bifurcation_analysis.pdf>
-Package pdftex.def Info: figs/bifurcation_analysis.pdf  used on input line 993.
+Package pdftex.def Info: figs/bifurcation_analysis.pdf  used on input line 996.
 
 (pdftex.def)             Requested size: 328.82707pt x 187.89635pt.
 <figs/stored_pattern_analysis.pdf, id=495, 1505.625pt x 903.375pt>
 File: figs/stored_pattern_analysis.pdf Graphic file (type pdf)
 <use figs/stored_pattern_analysis.pdf>
 Package pdftex.def Info: figs/stored_pattern_analysis.pdf  used on input line 1
-006.
+009.
 (pdftex.def)             Requested size: 328.82707pt x 197.29575pt.
 
 
@@ -633,7 +664,7 @@ Package pdftex.def Info: figs/stored_pattern_analysis.pdf  used on input line 1
 File: figs/pfam_family_size_distribution.pdf Graphic file (type pdf)
 <use figs/pfam_family_size_distribution.pdf>
 Package pdftex.def Info: figs/pfam_family_size_distribution.pdf  used on input 
-line 1050.
+line 1053.
 (pdftex.def)             Requested size: 399.29463pt x 256.69951pt.
 
 
@@ -671,11 +702,11 @@ Package rerunfilecheck Info: File `si-appendix.out' has not changed.
 (rerunfilecheck)             Checksum: A5B18E33A9E4ACAA7016DE23D202C9C2;5355.
  ) 
 Here is how much of TeX's memory you used:
- 13036 strings out of 473190
- 204845 string characters out of 5715801
- 761467 words of memory out of 5000000
- 35965 multiletter control sequences out of 15000+600000
- 603197 words of font info for 103 fonts, out of 8000000 for 9000
+ 13583 strings out of 473190
+ 212493 string characters out of 5715801
+ 776029 words of memory out of 5000000
+ 36498 multiletter control sequences out of 15000+600000
+ 603303 words of font info for 104 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  75i,14n,79p,2081b,695s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb
@@ -702,7 +733,7 @@ mf-dist/fonts/type1/public/cm-super/sfrm1000.pfb></usr/local/texlive/2025/texmf
 ist/fonts/type1/urw/helvetic/uhvb8a.pfb></usr/local/texlive/2025/texmf-dist/fon
 ts/type1/urw/helvetic/uhvr8a.pfb></usr/local/texlive/2025/texmf-dist/fonts/type
 1/urw/helvetic/uhvro8a.pfb>
-Output written on si-appendix.pdf (29 pages, 1102017 bytes).
+Output written on si-appendix.pdf (29 pages, 1102167 bytes).
 PDF statistics:
  718 PDF objects out of 1000 (max. 8388607)
  491 compressed objects within 5 object streams
