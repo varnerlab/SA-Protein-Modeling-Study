@@ -120,6 +120,29 @@ function categories(vectors, pca, width)
 end
 
 # Score the six fixed methods against the same withheld rows -
+# Write the decoded draws so the structural comparison can fold the same sequences the
+# sequence comparison scored. The benchmark stores pair counts and summary statistics only,
+# so without this the sequences exist in memory and are discarded. Generation is seeded, so
+# re-running reproduces them exactly, and the archived scores are the check that it did.
+#
+# This runs after every computation in evaluate_fold and consumes no random numbers, so the
+# scoring path is unchanged whether or not it is enabled.
+function write_sequences(file, fold, cols, methods, controls)
+    open(file * ".sequences", "w") do io
+        write(io, "fold,method,draw,width,sequence\n")
+        for (method, labels) in zip(methods, controls)
+            for i in axes(labels, 2)
+
+                # Zero marks a position the historical decoder left without support, which
+                # the structural pipeline then strips as a gap.
+                letters = [c == 0 ? '-' : AA_ALPHABET[c] for c in labels[:,i]]
+                write(io, "$fold,$method,$i,$(length(cols)),", String(letters), "\n")
+            end
+        end
+    end
+end
+
+
 function evaluate_fold(raw, partitions, fold, file)
 
     # Derive the column and row masks from the training partition alone -
@@ -188,6 +211,9 @@ function evaluate_fold(raw, partitions, fold, file)
 
     # Retain original row numbers so repeated starts and removed training rows can be audited -
     CSV.write(file * ".scores", scores)
+
+    # Emit the draws only when asked, so an ordinary run writes exactly what it always did -
+    isempty(get(ENV, "SEQUENCE_DUMP", "")) || write_sequences(file, fold, cols, METHODS, controls)
     info = (; fold, n, held=length(held), width, dim, critical, temperature,
              kept=join(keep, " "), starts=join(keep[starts], " "), columns=join(cols, " "))
     CSV.write(file * ".fit", [info])
