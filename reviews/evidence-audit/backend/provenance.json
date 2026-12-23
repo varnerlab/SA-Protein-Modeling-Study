@@ -1,0 +1,25 @@
+{
+  "bfactor_scale_expected": "0-1",
+  "config": {
+    "chunk_size": null,
+    "device": "cpu",
+    "dtype": "float32",
+    "model_repo": "facebook/esmfold_v1",
+    "model_revision": "75a3841ee059df2bf4d56688166c8fb459ddd97a",
+    "num_recycles_requested": null,
+    "numpy_version": "2.5.5",
+    "platform": "Darwin-27.3.0-arm64",
+    "python_version": "3.12.13",
+    "resolved_trunk_passes": 4,
+    "torch_num_threads": 24,
+    "torch_version": "2.10.0",
+    "transformers_version": "5.27.1",
+    "weight_bytes": 8442062570,
+    "weight_sha256": "2ee07356b125d1e3e57503c204111fd7323347fc4735d41d3caac57c2a78e116"
+  },
+  "config_digest": "0c4db38c0c9d3032",
+  "manifest": "/Users/jdv27/Desktop/julia_work/SA-Protein-Modeling-Study/code/structure-validation/esmfold-backend/gateb_inputs.csv",
+  "manifest_sha256": "794488eeef8be5b6820e2a6ca989102184140f881267b5f7e66dcf5ef7952cd1",
+  "requested_rows": 160,
+  "started_utc": "2026-12-23T11:48:49Z"
+}
