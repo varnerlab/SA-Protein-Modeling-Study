@@ -49,3 +49,7 @@ code/structure-validation/esmfold-backend/*.log
 # members.csv, and benchmark_snapshot.py regenerates and verifies the archives, so the
 # snapshot is deposited with the Zenodo record rather than stored in git history.
 reviews/sequence-benchmark/reference-2026-12-22/*.zip
+
+# Python bytecode caches, created whenever a module in the tree is imported.
+__pycache__/
+*.pyc

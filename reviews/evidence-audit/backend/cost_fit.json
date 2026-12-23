@@ -1,0 +1,32 @@
+{
+  "brackets_hours": {
+    "main/one_per_chain": [
+      84.00394366521297,
+      134.2133562860776
+    ],
+    "main/two_per_chain": [
+      153.89301385409644,
+      245.71137177455336
+    ],
+    "sensitivity/one_per_chain": [
+      16.674201431154124,
+      21.38979065569345
+    ],
+    "sensitivity/two_per_chain": [
+      30.76327350979356,
+      39.334167903463744
+    ]
+  },
+  "coefficients": {
+    "cubic": 3.056682178904958,
+    "intercept": 3.5239757106119645,
+    "linear": 2.2975380740721336
+  },
+  "length_range": [
+    22,
+    262
+  ],
+  "median_absolute_residual_seconds": 0.2201614183039542,
+  "predictions_fitted": 147,
+  "total_measured_seconds": 1769.722
+}

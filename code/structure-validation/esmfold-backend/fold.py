@@ -2,114 +2,178 @@
 
 This replaces the retired ESM Atlas folding API (api.esmatlas.com, now HTTP 410) used by
 run_structure_validation.jl. It loads the converted ESMFold v1 checkpoint once and folds a
-manifest of sequences in a single process, so the ~11 GB of weights are read from disk one
-time rather than once per sequence.
+manifest of sequences in a single process, so the roughly 11 GB of weights are read from
+disk one time rather than once per sequence.
 
-The script never writes into the archived prediction directories. Every run writes to an
-output directory keyed by a hash of the backend configuration, so predictions made under
-different settings cannot be confused with each other or with the archived API outputs.
+Predictions are stored in a content-addressed cache keyed by the backend identity, which
+includes the SHA-256 of the checkpoint weights. Each invocation writes its own run
+directory holding only that run's provenance and observation table. Separating the two means
+a second invocation cannot overwrite the provenance that describes an existing table, and a
+re-downloaded checkpoint cannot reuse predictions made with different weights.
 
-Identical cleaned sequences are folded once and reused within a run. The observation table
-keeps one row per requested sequence, so the original sampling multiplicity is preserved
-even though the computational work is deduplicated.
+Every prediction is validated against the sequence that was requested before it is recorded,
+whether it was folded in this run or read from the cache. A file is published to the cache
+only after it validates. A run that leaves any requested observation unresolved writes no
+completion marker and exits nonzero.
 
 Usage:
     .venv/bin/python fold.py --manifest inputs.csv --outdir predictions [--limit N]
 
-The manifest is a CSV with at least the columns `record_id` and `sequence`. Any other
-columns are copied through to the observation table.
+The manifest is a CSV with at least the columns `record_id` and `sequence`; `record_id` must
+be unique. An optional `expected_clean_sha256` column is verified against each cleaned
+sequence before anything is folded. Other columns are copied into the observation table.
 """
 
 import argparse
 import csv
-import hashlib
 import json
 import os
 import platform
 import sys
 import time
 
-# The alphabet used by run_structure_validation.jl when it cleaned sequences for the API.
-AA_ALPHABET = set("ACDEFGHIKLMNPQRSTVWY")
+import validate
+from validate import PdbError, clean_sequence, sha256_file, sha256_text
 
-# Historical convention. The ESM Atlas API wrote B-factors on the 0-1 scale and
-# extract_mean_plddt in run_structure_validation.jl rescales by 100 when the mean is below
-# 1.5. The Transformers implementation also writes 0-1, so archived and new predictions
-# share one convention. verify.py checks this rather than assuming it.
-EXPECTED_BFACTOR_SCALE = "0-1"
+# Both the archived API files and the Transformers backend store confidence in the B-factor
+# column on the 0-1 scale. validate.plddt_points determines the scale per file from the
+# maximum value and converts to points, so every confidence this script records is in points
+# on the 0-100 scale. The previous version recorded raw 0-1 values under the same column
+# names that the archived table used for points, a factor of 100 apart.
+PLDDT_UNITS = "points on the 0-100 scale"
+
+OBSERVATION_FIELDS = [
+    "status",
+    "raw_length",
+    "clean_length",
+    "removed_characters",
+    "clean_sha256",
+    "pdb_file",
+    "pdb_sha256",
+    "n_residues",
+    "n_atom_records",
+    "n_ca_records",
+    "mean_plddt_all_atom_points",
+    "mean_plddt_ca_points",
+    "min_plddt_ca_points",
+    "max_plddt_ca_points",
+    "source",
+    "inference_seconds",
+    "cache_quarantined",
+    "failure_reason",
+]
 
 
-def clean_sequence(sequence):
-    """Strip gaps and non-standard characters, matching the historical cleaning rule.
+def write_atomic(path, write_body):
+    """Write a file through a temporary name so a crash cannot publish a partial file."""
+    temporary = path + ".partial"
+    with open(temporary, "w", newline="") as handle:
+        write_body(handle)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
 
-    run_structure_validation.jl applied `filter(c -> c in AA_ALPHABET, uppercase(seq))`
-    before every API call, so the same rule is applied here to keep the inputs comparable.
+
+def read_manifest(path, limit=None):
+    """Read the manifest and check the invariants a folding run depends on."""
+    with open(path, newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    if not rows:
+        raise SystemExit(f"manifest {path} contains no rows")
+    for column in ("record_id", "sequence"):
+        if column not in rows[0]:
+            raise SystemExit(f"manifest {path} is missing the {column} column")
+
+    identifiers = [r["record_id"] for r in rows]
+    if len(set(identifiers)) != len(identifiers):
+        repeated = sorted({i for i in identifiers if identifiers.count(i) > 1})
+        raise SystemExit(
+            f"manifest {path} repeats {len(repeated)} record_id values: {repeated[:5]}"
+        )
+    if limit is not None:
+        rows = rows[:limit]
+        if not rows:
+            raise SystemExit(f"--limit {limit} selects no rows from {path}")
+    return rows
+
+
+def preflight(rows, manifest_path):
+    """Clean every sequence and verify every stated digest before the model is loaded.
+
+    Loading the checkpoint takes minutes, so input errors are raised first. Cleaning is
+    checked rather than assumed: a sequence that loses characters it was not expected to
+    lose, or whose cleaned digest disagrees with the manifest, stops the run here instead of
+    becoming a different and perfectly foldable protein with the original identifiers.
     """
-    return "".join(c for c in sequence.upper() if c in AA_ALPHABET)
+    prepared, problems = [], []
+    expects_digest = "expected_clean_sha256" in rows[0]
+    for row in rows:
+        clean, removed = clean_sequence(row["sequence"])
+        digest = sha256_text(clean) if clean else ""
+        if not clean:
+            problems.append(f"{row['record_id']}: empty after cleaning")
+        elif expects_digest and row["expected_clean_sha256"]:
+            if digest != row["expected_clean_sha256"]:
+                problems.append(
+                    f"{row['record_id']}: cleaned digest {digest[:12]} does not match the "
+                    f"manifest's {row['expected_clean_sha256'][:12]}"
+                )
+        prepared.append({"row": row, "clean": clean, "removed": removed, "digest": digest})
+
+    removals = {p["row"]["record_id"]: p["removed"] for p in prepared if p["removed"]}
+    if removals:
+        sample = list(removals.items())[:5]
+        problems.append(
+            f"{len(removals)} sequences lost characters during cleaning, for example "
+            + "; ".join(f"{k} removed {v}" for k, v in sample)
+        )
+    if problems:
+        raise SystemExit(
+            f"manifest {manifest_path} failed preflight with {len(problems)} problems:\n  "
+            + "\n  ".join(problems[:20])
+        )
+
+    distinct = len({p["digest"] for p in prepared})
+    print(
+        f"preflight: {len(prepared)} rows, {distinct} distinct cleaned sequences, "
+        f"lengths {min(len(p['clean']) for p in prepared)}-"
+        f"{max(len(p['clean']) for p in prepared)}, "
+        f"digests verified: {'yes' if expects_digest else 'no column'}",
+        flush=True,
+    )
+    return prepared
 
 
-def sha256_text(text):
-    """Return the hex SHA-256 digest of a string, used to key predictions by input."""
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+def resolve_weights(args):
+    """Return the checkpoint weight digest and size, or raise if they cannot be determined.
 
-
-def sha256_file(path, chunk_bytes=1 << 20):
-    """Return the hex SHA-256 digest of a file, read in chunks to bound memory use."""
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        while True:
-            chunk = handle.read(chunk_bytes)
-            if not chunk:
-                break
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def parse_bfactors(pdb_text):
-    """Return all-atom and alpha-carbon B-factor lists from a PDB string.
-
-    The historical analysis averaged B-factors over every ATOM record, while
-    consensus_plddt_regression.py averaged over alpha carbons only. Codex measured a 5.4
-    point difference between the two conventions on the same structure, so both are
-    recorded here and neither is treated as the default.
+    The digest is part of the backend identity, so it is resolved before that identity is
+    hashed. Treating it as optional provenance, recorded after hashing, left the cache keyed
+    on a revision string alone, so a re-downloaded or substituted checkpoint would reuse
+    predictions made with different weights.
     """
-    all_atoms = []
-    alpha_carbons = []
-    for line in pdb_text.split("\n"):
-        if not line.startswith("ATOM") or len(line) < 66:
-            continue
-        try:
-            value = float(line[60:66].strip())
-        except ValueError:
-            continue
-        all_atoms.append(value)
-        if line[12:16].strip() == "CA":
-            alpha_carbons.append(value)
-    return all_atoms, alpha_carbons
+    from huggingface_hub import hf_hub_download
+
+    path = hf_hub_download(args.model, "pytorch_model.bin", revision=args.revision)
+    return {"weight_sha256": sha256_file(path), "weight_bytes": os.path.getsize(path)}
 
 
-def mean(values):
-    """Return the arithmetic mean, or None for an empty list."""
-    return sum(values) / len(values) if values else None
-
-
-def backend_config(args, versions):
-    """Assemble the configuration record that identifies this backend.
-
-    Every field here can change a predicted structure, so the whole record is hashed and
-    the digest names the output directory. Two runs that agree on this record are
-    comparable; two that do not are kept apart on disk.
-    """
+def backend_config(args, versions, weights, resolved_trunk_passes, torch_threads):
+    """Assemble the record that identifies this backend. Every field can change a structure."""
     return {
         "model_repo": args.model,
         "model_revision": args.revision,
+        "weight_sha256": weights["weight_sha256"],
+        "weight_bytes": weights["weight_bytes"],
         "device": args.device,
         "dtype": args.dtype,
         "chunk_size": args.chunk_size,
         # None means the model uses config.max_recycles. An explicit integer N means N+1
-        # trunk passes, because the first pass is counted as a recycle. Recording the
-        # requested value alone is ambiguous, so the resolved pass count is stored too.
+        # trunk passes, because the first pass is counted as a recycle. The resolved count is
+        # recorded because the requested value alone is ambiguous.
         "num_recycles_requested": args.num_recycles,
+        "resolved_trunk_passes": resolved_trunk_passes,
+        "torch_num_threads": torch_threads,
         "torch_version": versions["torch"],
         "transformers_version": versions["transformers"],
         "numpy_version": versions["numpy"],
@@ -118,22 +182,56 @@ def backend_config(args, versions):
     }
 
 
+# The fields that key the prediction cache. A difference in any of them can change a
+# predicted structure, so predictions that differ in any of them are kept apart on disk.
+#
+# The full configuration holds four more fields: platform, numpy_version, python_version and
+# torch_num_threads. They are recorded in every run's provenance and in the cache's own
+# environment list, but they do not key the cache. Folding the same sequence under two and
+# eight threads produced byte-identical files, and that digest also matches the one produced
+# before this script was rewritten, so the thread count demonstrably does not change the
+# output. Keying on these fields instead would discard days of completed work whenever an
+# operating system point release or a resumed run changed one of them.
+CACHE_IDENTITY_FIELDS = (
+    "model_repo",
+    "model_revision",
+    "weight_sha256",
+    "device",
+    "dtype",
+    "chunk_size",
+    "resolved_trunk_passes",
+    "torch_version",
+    "transformers_version",
+)
+
+
 def config_digest(config):
-    """Return a short digest of the backend configuration, used in the output path."""
-    canonical = json.dumps(config, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+    """Return a short digest of the cache-keying fields of the backend configuration."""
+    identity = {key: config[key] for key in CACHE_IDENTITY_FIELDS}
+    canonical = json.dumps(identity, sort_keys=True, separators=(",", ":"))
+    return sha256_text(canonical)[:16]
 
 
-def read_manifest(path):
-    """Read the input manifest and return its rows as a list of dictionaries."""
-    with open(path, newline="") as handle:
-        rows = list(csv.DictReader(handle))
-    if not rows:
-        raise SystemExit(f"manifest {path} contains no rows")
-    for column in ("record_id", "sequence"):
-        if column not in rows[0]:
-            raise SystemExit(f"manifest {path} is missing the {column} column")
-    return rows
+def record_cache_environment(cache_dir, config, digest):
+    """Append this run's full environment to the cache's list, so mixing stays visible.
+
+    The cache is keyed on the fields that change a structure. Everything else is recorded
+    here instead of being discarded, so a later reader can see every distinct environment
+    that contributed predictions to this cache rather than having to assume there was one.
+    """
+    path = os.path.join(cache_dir, "environments.json")
+    entries = []
+    if os.path.exists(path):
+        with open(path) as handle:
+            entries = json.load(handle)
+    if not any(entry["config"] == config for entry in entries):
+        entries.append({
+            "config": config,
+            "config_digest": digest,
+            "first_seen_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        })
+        write_atomic(path, lambda handle: json.dump(entries, handle, indent=2, sort_keys=True))
+    return len(entries)
 
 
 def load_model(args):
@@ -153,18 +251,16 @@ def load_model(args):
 
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
     model = EsmForProteinFolding.from_pretrained(
-        args.model,
-        revision=args.revision,
-        dtype=getattr(torch, args.dtype),
+        args.model, revision=args.revision, dtype=getattr(torch, args.dtype)
     )
     model = model.to(args.device)
     model.eval()
-
-    # chunk_size trades speed for peak memory in triangular attention. It does not change
-    # the mathematics, but it can change floating-point summation order, so it is recorded.
+    if args.threads is not None:
+        torch.set_num_threads(args.threads)
+    # chunk_size trades speed for peak memory in triangular attention. It does not change the
+    # mathematics, but it can change floating-point summation order, so it is recorded.
     if args.chunk_size is not None:
         model.trunk.set_chunk_size(args.chunk_size)
-
     return model, tokenizer, versions, torch
 
 
@@ -184,8 +280,14 @@ def fold_one(model, tokenizer, torch, sequence, device, num_recycles):
         torch.cuda.synchronize()
     elapsed = time.perf_counter() - start
 
-    pdb_text = model.output_to_pdb(outputs)[0]
-    return pdb_text, elapsed
+    return model.output_to_pdb(outputs)[0], elapsed
+
+
+def quarantine(path):
+    """Move a cache file that failed validation aside, keeping it for inspection."""
+    target = f"{path}.invalid-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
+    os.replace(path, target)
+    return target
 
 
 def main():
@@ -199,7 +301,10 @@ def main():
         help="pinned checkpoint revision; facebook/esmfold_v1 redirects to biohub/esmfold_v1",
     )
     parser.add_argument("--device", default="cpu", choices=["cpu", "mps", "cuda"])
-    parser.add_argument("--dtype", default="float32", choices=["float32", "float16", "bfloat16"])
+    # bfloat16 is deliberately absent. The installed Transformers PDB serializer converts
+    # tensors to NumPy directly and raises "Got unsupported ScalarType BFloat16", so a run
+    # would fold correctly and then fail to write every structure.
+    parser.add_argument("--dtype", default="float32", choices=["float32", "float16"])
     parser.add_argument("--chunk-size", type=int, default=None, dest="chunk_size")
     parser.add_argument(
         "--num-recycles",
@@ -208,166 +313,220 @@ def main():
         dest="num_recycles",
         help="omit to use config.max_recycles (4 trunk passes); an explicit N gives N+1 passes",
     )
+    parser.add_argument(
+        "--expect-manifest-sha256",
+        default=None,
+        dest="expect_manifest_sha256",
+        help="refuse to run unless the manifest has this digest, to pin a frozen input set",
+    )
     parser.add_argument("--limit", type=int, default=None, help="fold only the first N rows")
     parser.add_argument("--threads", type=int, default=None, help="torch intra-op threads")
     args = parser.parse_args()
 
-    rows = read_manifest(args.manifest)
-    if args.limit is not None:
-        rows = rows[: args.limit]
+    manifest_sha256 = sha256_file(args.manifest)
+    if args.expect_manifest_sha256 and manifest_sha256 != args.expect_manifest_sha256:
+        raise SystemExit(
+            f"manifest digest {manifest_sha256} does not match the expected "
+            f"{args.expect_manifest_sha256}; the input set is not the frozen one"
+        )
 
-    print(f"loading {args.model}@{args.revision[:8]} on {args.device}/{args.dtype}", flush=True)
+    rows = read_manifest(args.manifest, args.limit)
+    prepared = preflight(rows, args.manifest)
+    passthrough = [c for c in rows[0] if c not in ("record_id", "sequence")]
+
+    print(f"resolving {args.model}@{args.revision[:8]} weights", flush=True)
+    weights = resolve_weights(args)
+    print(f"loading on {args.device}/{args.dtype}", flush=True)
     model, tokenizer, versions, torch = load_model(args)
-    if args.threads is not None:
-        torch.set_num_threads(args.threads)
 
-    config = backend_config(args, versions)
-    config["torch_num_threads"] = torch.get_num_threads()
-    config["resolved_trunk_passes"] = (
+    resolved_passes = (
         model.trunk.config.max_recycles if args.num_recycles is None else args.num_recycles + 1
     )
+    config = backend_config(args, versions, weights, resolved_passes, torch.get_num_threads())
     digest = config_digest(config)
 
-    run_dir = os.path.join(args.outdir, f"esmfold_v1_{digest}")
-    pdb_dir = os.path.join(run_dir, "pdb")
-    os.makedirs(pdb_dir, exist_ok=True)
+    cache_dir = os.path.join(args.outdir, "cache", f"esmfold_v1_{digest}")
+    os.makedirs(cache_dir, exist_ok=True)
+    environments = record_cache_environment(cache_dir, config, digest)
+    if environments > 1:
+        print(
+            f"note: {environments} distinct environments have written to this cache; "
+            f"see {os.path.join(cache_dir, 'environments.json')}",
+            flush=True,
+        )
 
-    # Record the weight file digest so a silently re-downloaded checkpoint is detectable.
-    try:
-        from huggingface_hub import hf_hub_download
+    # Each invocation gets its own run directory. Two runs sharing one directory is what let
+    # a second invocation overwrite the provenance describing an existing observation table.
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    for attempt in range(100):
+        run_id = f"{stamp}_{manifest_sha256[:8]}" + (f"_{attempt}" if attempt else "")
+        run_dir = os.path.join(args.outdir, "runs", run_id)
+        try:
+            os.makedirs(run_dir, exist_ok=False)
+            break
+        except FileExistsError:
+            continue
+    else:
+        raise SystemExit(f"cannot create a fresh run directory under {args.outdir}/runs")
 
-        weights = hf_hub_download(args.model, "pytorch_model.bin", revision=args.revision)
-        config["weight_sha256"] = sha256_file(weights)
-        config["weight_bytes"] = os.path.getsize(weights)
-    except Exception as error:  # noqa: BLE001 - provenance is best effort, never fatal
-        config["weight_sha256"] = f"unavailable: {type(error).__name__}"
-
-    with open(os.path.join(run_dir, "provenance.json"), "w") as handle:
-        json.dump(
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+    write_atomic(
+        os.path.join(run_dir, "provenance.json"),
+        lambda handle: json.dump(
             {
                 "config": config,
                 "config_digest": digest,
-                "manifest": os.path.abspath(args.manifest),
-                "manifest_sha256": sha256_file(args.manifest),
+                "cache_dir": os.path.relpath(cache_dir, repo_root),
+                "run_id": run_id,
+                "manifest": os.path.relpath(os.path.abspath(args.manifest), repo_root),
+                "manifest_sha256": manifest_sha256,
                 "requested_rows": len(rows),
-                "bfactor_scale_expected": EXPECTED_BFACTOR_SCALE,
+                "limit": args.limit,
+                "plddt_units": PLDDT_UNITS,
                 "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             },
             handle,
             indent=2,
             sort_keys=True,
-        )
-
-    passthrough = [c for c in rows[0] if c not in ("record_id", "sequence")]
-    fieldnames = (
-        ["record_id"]
-        + passthrough
-        + [
-            "status",
-            "raw_length",
-            "clean_length",
-            "clean_sha256",
-            "pdb_file",
-            "mean_plddt_all_atom",
-            "mean_plddt_ca",
-            "min_plddt_ca",
-            "max_plddt_ca",
-            "n_atom_records",
-            "n_ca_records",
-            "seconds",
-            "reused",
-            "failure_reason",
-        ]
+        ),
     )
+    print(f"cache {cache_dir}\nrun   {run_dir}", flush=True)
 
-    seen = {}
+    fieldnames = ["record_id"] + passthrough + OBSERVATION_FIELDS
+    folded = {}
     observations = []
-    for index, row in enumerate(rows, start=1):
-        record_id = row["record_id"]
-        raw = row["sequence"]
-        clean = clean_sequence(raw)
+    for index, item in enumerate(prepared, start=1):
+        row, clean, sequence_digest = item["row"], item["clean"], item["digest"]
         record = {key: row.get(key, "") for key in passthrough}
-        record["record_id"] = record_id
-        record["raw_length"] = len(raw)
+        record["record_id"] = row["record_id"]
+        # Every field is initialized, so no later summary can raise KeyError on a record
+        # that failed or was skipped before its measurements were taken.
+        record.update({key: "" for key in OBSERVATION_FIELDS})
+        record["raw_length"] = len(row["sequence"])
         record["clean_length"] = len(clean)
-        record["clean_sha256"] = sha256_text(clean) if clean else ""
-        record["reused"] = 0
-        record["failure_reason"] = ""
+        record["removed_characters"] = "".join(item["removed"])
+        record["clean_sha256"] = sequence_digest
+        record["cache_quarantined"] = 0
+        record["inference_seconds"] = 0.0
 
-        if not clean:
-            record["status"] = "skipped"
-            record["failure_reason"] = "empty after cleaning"
+        if sequence_digest in folded:
+            prior = folded[sequence_digest]
+            record.update({k: prior[k] for k in OBSERVATION_FIELDS})
+            record["source"] = "memory_reuse"
+            # Inference time belongs to the one prediction that was computed. Copying it onto
+            # every repeat would multiply the measured cost of the run by the multiplicity.
+            record["inference_seconds"] = 0.0
+            # No cache file was examined for a repeat, so a quarantine recorded against the
+            # first occurrence must not be counted again here.
+            record["cache_quarantined"] = 0
             observations.append(record)
+            print(f"[{index}/{len(prepared)}] {record['record_id']} memory_reuse", flush=True)
             continue
 
-        if record["clean_sha256"] in seen:
-            prior = seen[record["clean_sha256"]]
-            record.update({k: prior[k] for k in (
-                "status", "pdb_file", "mean_plddt_all_atom", "mean_plddt_ca",
-                "min_plddt_ca", "max_plddt_ca", "n_atom_records", "n_ca_records", "seconds",
-            )})
-            record["reused"] = 1
-            observations.append(record)
-            print(f"[{index}/{len(rows)}] {record_id} reused", flush=True)
-            continue
-
-        pdb_path = os.path.join(pdb_dir, f"{record['clean_sha256'][:16]}.pdb")
+        pdb_path = os.path.join(cache_dir, f"{sequence_digest}.pdb")
         try:
+            source, elapsed = "inference", 0.0
+            info = None
             if os.path.exists(pdb_path):
-                pdb_text = open(pdb_path).read()
-                elapsed = 0.0
-            else:
+                try:
+                    info = validate.inspect_file(pdb_path, clean)
+                    source = "disk_reuse"
+                except PdbError as error:
+                    moved = quarantine(pdb_path)
+                    record["cache_quarantined"] = 1
+                    print(
+                        f"[{index}/{len(prepared)}] {record['record_id']} cache file rejected "
+                        f"({error}); moved to {os.path.basename(moved)}, refolding",
+                        flush=True,
+                    )
+            if info is None:
                 pdb_text, elapsed = fold_one(
                     model, tokenizer, torch, clean, args.device, args.num_recycles
                 )
-                # Write to a temporary name first so an interrupted run cannot leave a
-                # truncated PDB that a later run would treat as a finished prediction.
-                with open(pdb_path + ".partial", "w") as handle:
-                    handle.write(pdb_text)
-                os.replace(pdb_path + ".partial", pdb_path)
+                # Validate before publishing, so the cache never holds a file that would be
+                # accepted on a later run without being re-checked.
+                info = validate.inspect(pdb_text, clean, source=f"{record['record_id']} (fresh)")
+                write_atomic(pdb_path, lambda handle: handle.write(pdb_text))
         except Exception as error:  # noqa: BLE001 - one failure must not stop the batch
             record["status"] = "failed"
             record["failure_reason"] = f"{type(error).__name__}: {error}"
             observations.append(record)
-            print(f"[{index}/{len(rows)}] {record_id} FAILED {error}", flush=True)
+            print(f"[{index}/{len(prepared)}] {record['record_id']} FAILED {error}", flush=True)
             continue
 
-        all_atoms, alpha_carbons = parse_bfactors(pdb_text)
         record["status"] = "ok"
-        record["pdb_file"] = os.path.relpath(pdb_path, run_dir)
-        record["mean_plddt_all_atom"] = mean(all_atoms)
-        record["mean_plddt_ca"] = mean(alpha_carbons)
-        record["min_plddt_ca"] = min(alpha_carbons) if alpha_carbons else None
-        record["max_plddt_ca"] = max(alpha_carbons) if alpha_carbons else None
-        record["n_atom_records"] = len(all_atoms)
-        record["n_ca_records"] = len(alpha_carbons)
-        record["seconds"] = round(elapsed, 3)
-        seen[record["clean_sha256"]] = record
+        record["source"] = source
+        record["pdb_file"] = os.path.relpath(pdb_path, repo_root)
+        record["pdb_sha256"] = sha256_file(pdb_path)
+        record["inference_seconds"] = round(elapsed, 3)
+        for key in (
+            "n_residues", "n_atom_records", "n_ca_records",
+            "mean_plddt_all_atom_points", "mean_plddt_ca_points",
+            "min_plddt_ca_points", "max_plddt_ca_points",
+        ):
+            record[key] = info[key]
+        folded[sequence_digest] = record
         observations.append(record)
         print(
-            f"[{index}/{len(rows)}] {record_id} L={len(clean)} "
-            f"pLDDT(CA)={record['mean_plddt_ca']:.4f} {elapsed:.1f}s",
+            f"[{index}/{len(prepared)}] {record['record_id']} L={len(clean)} "
+            f"pLDDT(CA)={info['mean_plddt_ca_points']:.2f} "
+            f"{source} {elapsed:.1f}s",
             flush=True,
         )
 
-    with open(os.path.join(run_dir, "observations.csv"), "w", newline="") as handle:
+    def write_observations(handle):
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
-        for record in observations:
-            writer.writerow(record)
+        writer.writerows(observations)
 
-    folded = sum(1 for r in observations if r["status"] == "ok" and not r["reused"])
-    failed = sum(1 for r in observations if r["status"] == "failed")
-    total_seconds = sum(r["seconds"] or 0 for r in observations if not r["reused"])
+    write_atomic(os.path.join(run_dir, "observations.csv"), write_observations)
+
+    computed = [r for r in observations if r["source"] == "inference"]
+    disk = sum(1 for r in observations if r["source"] == "disk_reuse")
+    memory = sum(1 for r in observations if r["source"] == "memory_reuse")
+    failed = [r for r in observations if r["status"] == "failed"]
+    unresolved = [r for r in observations if r["status"] != "ok"]
+    quarantined = sum(r["cache_quarantined"] for r in observations)
+    total_seconds = sum(r["inference_seconds"] for r in computed)
+
     print(
         f"\n{run_dir}\n"
-        f"  requested {len(observations)}, folded {folded}, reused "
-        f"{sum(r['reused'] for r in observations)}, failed {failed}\n"
+        f"  requested {len(observations)}, newly folded {len(computed)}, "
+        f"disk reuse {disk}, memory reuse {memory}, failed {len(failed)}\n"
         f"  {total_seconds:.1f}s of inference"
-        + (f", {total_seconds / folded:.1f}s per prediction" if folded else ""),
+        + (f", {total_seconds / len(computed):.1f}s per new prediction" if computed else "")
+        + (f"\n  {quarantined} cache files quarantined" if quarantined else ""),
         flush=True,
     )
-    return 1 if failed else 0
+
+    if unresolved:
+        print(
+            f"\n{len(unresolved)} of {len(observations)} requested observations are "
+            f"unresolved; no completion marker written",
+            flush=True,
+        )
+        for record in unresolved[:10]:
+            print(f"  {record['record_id']}: {record['failure_reason']}", flush=True)
+        return 1
+
+    write_atomic(
+        os.path.join(run_dir, "COMPLETE"),
+        lambda handle: handle.write(
+            json.dumps(
+                {
+                    "run_id": run_id,
+                    "config_digest": digest,
+                    "manifest_sha256": manifest_sha256,
+                    "observations": len(observations),
+                    "finished_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        ),
+    )
+    print("  all requested observations resolved; COMPLETE written", flush=True)
+    return 0
 
 
 if __name__ == "__main__":

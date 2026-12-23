@@ -1,5 +1,5 @@
 {
-  "bfactor_scale_expected": "0-1",
+  "cache_dir": "code/structure-validation/esmfold-backend/predictions/cache/esmfold_v1_9533d090d45e1432",
   "config": {
     "chunk_size": null,
     "device": "cpu",
@@ -17,9 +17,12 @@
     "weight_bytes": 8442062570,
     "weight_sha256": "2ee07356b125d1e3e57503c204111fd7323347fc4735d41d3caac57c2a78e116"
   },
-  "config_digest": "0c4db38c0c9d3032",
-  "manifest": "/Users/jdv27/Desktop/julia_work/SA-Protein-Modeling-Study/code/structure-validation/esmfold-backend/gateb_inputs.csv",
-  "manifest_sha256": "794488eeef8be5b6820e2a6ca989102184140f881267b5f7e66dcf5ef7952cd1",
+  "config_digest": "9533d090d45e1432",
+  "limit": null,
+  "manifest": "code/structure-validation/esmfold-backend/gateb_inputs.csv",
+  "manifest_sha256": "f2d3560a51e222d013e53c79d87ca2ccff3f024ceff572f8337e50045c257ba9",
+  "plddt_units": "points on the 0-100 scale",
   "requested_rows": 160,
-  "started_utc": "2026-12-23T11:48:49Z"
+  "run_id": "20261223T144347Z_f2d3560a",
+  "started_utc": "2026-12-23T14:43:47Z"
 }
