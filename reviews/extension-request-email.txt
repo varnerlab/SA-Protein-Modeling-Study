@@ -32,15 +32,20 @@ I have also completed an audit of the archived structural data, which reproduces
 published ESMFold summaries from the archived coordinates, and an inventory of experimental
 reference structures for the 120 new families.
 
+The local replacement for the retired structure-prediction service is built and validated
+against the archived predictions on a paired sample of 160. The two implementations agree on
+predicted confidence to within 0.26 points and on reference score to within 0.001 at the 95th
+percentile. They agree on predicted geometry except for the least confident predictions,
+which I will report as sensitive to the implementation.
+
 
 WHAT REMAINS, AND WHY IT REQUIRES ADDITIONAL TIME
 
 The structure validation in the submitted manuscript was performed through the ESM Atlas
 folding API. That service has since been retired and now returns HTTP 410 with a notice
 directing users to a replacement that uses a different interface and requires an API key.
-Any new structure prediction therefore requires porting the pipeline to a local
-implementation and validating it against the archived predictions before new families can
-be folded.
+I have ported the pipeline to a local implementation and validated it, as described above,
+so what remains is the prediction work itself rather than the port.
 
 The scale of the remaining prediction work follows from the reviewers' requests. Reviewer
 #1 asked for per-sequence structural distributions across every method and family, with
@@ -60,11 +65,10 @@ response rather than report it in haste.
 
 PLAN FOR THE EXTENDED PERIOD
 
-By January 3, complete validation of the local structure-prediction implementation against
-the archived predictions.
+By January 3, freeze the structural input set and complete the scoring implementation for the
+revised reference-domain definitions.
 
-By January 17, complete the structural comparison for the 46 families, using the revised
-reference-domain definitions.
+By January 17, complete the structural comparison for the 46 families.
 
 By January 24, complete the revised figures, the corrected analyses and the structural
 interpretation.
