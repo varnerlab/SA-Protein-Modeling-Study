@@ -26,9 +26,12 @@ Each row records the fold, the method, the draw index, the kept alignment width 
 draw, written with a dash where the historical decoder left a position without support.
 
 Those letters are not residues. `prepare.py` permutes the 20 letters independently within
-every alignment column, using the same permutation for every row, so the fitted statistics
-are invariant to the relabeling and the comparison never estimates global composition. This
-is deliberate and [the protocol](protocol.md) states it. The draws therefore carry anonymous
+every alignment column, using the same permutation for every row, so the statistics the
+comparison reports are unaffected and it never estimates global composition. This is
+deliberate and [the protocol](protocol.md) states it. The invariance is not total: where a
+rule breaks a tie, the label order decides the winner. Of 826 retained pilot columns, 49
+carry tied consensus counts, and 29 of those resolve to a different residue under the
+original alphabet. The draws therefore carry anonymous
 labels, and reading them as amino acids produces sequences that look plausible and mean
 nothing. Structure prediction is not invariant to the relabeling, so they cannot be folded as
 written.
@@ -99,8 +102,13 @@ and distinct sets of draws can in principle produce the same ones, so this check
 establish that the recovered draws are the scored draws. Three further checks do. Every one
 of the 101,250 resample draws reverses to an exact row of its source alignment. All 69,000
 main-panel attention and consensus draws match a direct replay of the sampler in the
-anonymous alphabet. Each dump carries the digest `evaluate.jl` wrote beside it, so a dump
-belonging to another fold cannot stand in for it.
+anonymous alphabet. Each dump carries a digest `evaluate.jl` wrote beside it, which catches
+a dump that was altered or swapped for another fold's after the run.
+
+That digest is written by the same process that writes the dump, so it certifies the pair
+rather than the run. Refreshing both together defeats it. What it is good for is detecting a
+dump that no longer matches its own record; what establishes that the draws are the scored
+draws is the resample control and the direct replay.
 
 This check cannot detect the relabeling, which is why the resample control is needed
 alongside it. Permuting labels consistently within a column leaves every pair count and every
@@ -159,9 +167,10 @@ fold under the reduced allocation, alongside the held-out natural sequences and 
 experimental reference. Attaching the references and freezing the result with checksums is
 the next step, and it is what the input manifest will record.
 
-The plan calls for a pilot in four families on split 1 before the allocation is chosen, and
-it asks that the choice between the full and reduced allocation be made on the deadline
-without seeing the pilot's method rankings.
+The plan calls for a pilot on split 1 before the allocation is chosen, and asks that the
+choice between the full and reduced allocation be made on the deadline without seeing the
+pilot's method rankings. The pilot covers six families and 438 observations, recorded in the
+[addendum](structure-inventory/review/comparison.md) to the analysis plan.
 
 One defect in the sensitivity panel is open. The plan requires excluding entire nonstandard
 seed rows in the affected families, and those rows are still present in training in 13 of the

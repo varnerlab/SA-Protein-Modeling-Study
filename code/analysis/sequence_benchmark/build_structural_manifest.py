@@ -31,19 +31,46 @@ CHAINS = 30
 ALLOCATIONS = {"reduced": (0,), "full": (0, 3)}
 LEDGER = OUT / "intact/data/ledger.csv"
 FASTA = OUT / "intact/data/primary.fasta"
+CHECKSUMS = OUT / "intact/checksums.csv"
 DECISIONS = OUT / "structure-inventory/review/decisions.csv"
 
 
+def pin_release():
+    """Require the ledger and the FASTA to be the files the intact release published.
+
+    Building the expected population from the ledger protects against a domain missing from
+    the FASTA, but not against a row removed from the ledger, which simply redefines what is
+    expected. The release records a digest for both files, so both are pinned here.
+    """
+    with open(CHECKSUMS, newline="") as handle:
+        recorded = {r["file"]: r["sha256"] for r in csv.DictReader(handle)}
+    for path in (LEDGER, FASTA):
+        key = str(path).split("SA-Protein-Modeling-Study/", 1)[-1]
+        check(key in recorded, f"{key} is not listed in the release checksums")
+        digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        check(digest == recorded[key],
+              f"{key} does not match the digest the intact release published, so the "
+              "population this manifest expects is not the one that was verified")
+
+
 def read_fasta(path):
-    """Read the intact release, which stores one whole domain per record."""
-    records, name = {}, None
+    """Read the intact release, which stores one whole domain per record.
+
+    A repeated header used to overwrite the earlier record silently, and the uniqueness test
+    that followed then compared a dictionary against itself and always passed, so a duplicate
+    header could replace a domain's sequence unnoticed.
+    """
+    records, order, name = {}, [], None
     for line in open(path):
         line = line.strip()
         if line.startswith(">"):
             name = line[1:]
+            order.append(name)
             records[name] = []
         elif name:
             records[name].append(line)
+    check(len(order) == len(set(order)),
+          "the intact release repeats a record header, so one domain would replace another")
     return {k: "".join(v) for k, v in records.items()}
 
 
@@ -81,13 +108,11 @@ def natural_arm(families, splits, writer, counts):
     itself rather than with an independent domain. Three such controls exist, all in the
     sensitivity panel.
     """
+    pin_release()
     sequences = read_fasta(FASTA)
     ledger = list(csv.DictReader(open(LEDGER)))
     identifiers = [r["id"] for r in ledger]
     check(len(identifiers) == len(set(identifiers)), "the ledger holds a duplicate identifier")
-    check(len(sequences) == len({k for k in sequences}),
-          "the intact release holds a duplicate identifier")
-
     expected, rows = set(), []
     for row in ledger:
         if row["pfam"] not in families or row["eligible"] != "1":
@@ -150,13 +175,13 @@ def generated_arms(derived, families, splits, allocation, writer, counts):
                 if draw not in keep_sa:
                     continue
                 arm, chain = "sa", row["chain"]
-                observation = (draw - 1) % SAMPLES_PER_CHAIN + 1
             elif row["method"] == "consensus_noise":
                 if draw not in keep_consensus:
                     continue
-                arm, chain, observation = "consensus", "", ""
+                arm, chain = "consensus", row["chain"]
             else:
                 continue
+            observation = (draw - 1) % SAMPLES_PER_CHAIN + 1 if arm == "sa" else ""
             # The derived row carries four facts about one draw, and nothing so far has
             # required them to agree. Setting a chain to 30 on draw 1, or shortening the
             # sequence while leaving aligned and length untouched, passed every earlier check
@@ -169,14 +194,18 @@ def generated_arms(derived, families, splits, allocation, writer, counts):
             check(int(row["length"]) == len(row["sequence"]),
                   f"{where}: recorded length {row['length']} against "
                   f"{len(row['sequence'])} residues")
+            # Both tests read the chain the derived file supplied. Testing a value this
+            # function had just assigned asserted nothing: the consensus branch set the chain
+            # empty and then checked it was empty, and the observation was checked against
+            # the expression that produced it.
             if arm == "sa":
-                check(int(chain) == (draw - 1) // SAMPLES_PER_CHAIN + 1,
-                      f"{where}: chain {chain} does not follow from the draw index")
-                check(observation == (draw - 1) % SAMPLES_PER_CHAIN + 1,
-                      f"{where}: observation {observation} does not follow from the draw")
+                check(chain.isdigit() and int(chain) == (draw - 1) // SAMPLES_PER_CHAIN + 1,
+                      f"{where}: the file records chain {chain!r}, which does not follow "
+                      "from the draw index")
             else:
-                check(chain == "" and observation == "",
-                      f"{where}: a chain number on an arm that runs no chains")
+                check(chain == "",
+                      f"{where}: the file records chain {chain!r} on an arm that runs no "
+                      "chains")
             writer.writerow({"record_id": f"{row['pfam']}|{row['fold']}|{arm}|{draw}",
                              "sequence": row["sequence"],
                              "expected_clean_sha256":

@@ -26,6 +26,8 @@ sequence before anything is folded. Other columns are copied into the observatio
 
 import argparse
 import csv
+import hashlib
+import io
 import json
 import os
 import platform
@@ -74,10 +76,15 @@ def write_atomic(path, write_body):
     os.replace(temporary, path)
 
 
-def read_manifest(path, limit=None):
-    """Read the manifest and check the invariants a folding run depends on."""
-    with open(path, newline="") as handle:
-        rows = list(csv.DictReader(handle))
+def read_manifest(text, path, limit=None):
+    """Parse the manifest text and check the invariants a folding run depends on.
+
+    The text is passed in rather than read here. Hashing the file and then reopening it to
+    parse leaves a gap between the two reads, and a manifest replaced inside that gap folds
+    sequences the frozen digest never covered while the run reports the digest as matching.
+    One read of one buffer closes it.
+    """
+    rows = list(csv.DictReader(io.StringIO(text)))
     if not rows:
         raise SystemExit(f"manifest {path} contains no rows")
     for column in ("record_id", "sequence"):
@@ -350,14 +357,23 @@ def main():
              "before that choice is frozen. Every value is still written to observations.csv.")
     args = parser.parse_args()
 
-    manifest_sha256 = sha256_file(args.manifest)
+    if args.limit is not None and args.limit < 1:
+        raise SystemExit(
+            f"--limit {args.limit} is not a row count. A limit below one drops rows from "
+            "the manifest while the run still completes under its frozen digest"
+        )
+
+    # One read, hashed and parsed as the same bytes -
+    with open(args.manifest, "rb") as handle:
+        manifest_bytes = handle.read()
+    manifest_sha256 = hashlib.sha256(manifest_bytes).hexdigest()
     if args.expect_manifest_sha256 and manifest_sha256 != args.expect_manifest_sha256:
         raise SystemExit(
             f"manifest digest {manifest_sha256} does not match the expected "
             f"{args.expect_manifest_sha256}; the input set is not the frozen one"
         )
 
-    rows = read_manifest(args.manifest, args.limit)
+    rows = read_manifest(manifest_bytes.decode("utf-8"), args.manifest, args.limit)
     prepared = preflight(rows, args.manifest)
     passthrough = [c for c in rows[0] if c not in ("record_id", "sequence")]
 
