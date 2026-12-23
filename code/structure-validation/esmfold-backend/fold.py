@@ -290,6 +290,17 @@ def quarantine(path):
     return target
 
 
+def visible(error, blind):
+    """What a progress line may say about a failure.
+
+    A validation message can quote the mean confidence it rejected, and a record identifier
+    names its arm, so a failure printed in full would show part of the method ranking. In
+    blind mode the line keeps the failure's type, which is what an operator needs, and the
+    full message stays in the observation record.
+    """
+    return type(error).__name__ if blind else f"{type(error).__name__}: {error}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, help="input CSV")
@@ -442,7 +453,8 @@ def main():
                     record["cache_quarantined"] = 1
                     print(
                         f"[{index}/{len(prepared)}] {record['record_id']} cache file rejected "
-                        f"({error}); moved to {os.path.basename(moved)}, refolding",
+                        f"({visible(error, args.blind)}); moved to "
+                        f"{os.path.basename(moved)}, refolding",
                         flush=True,
                     )
             if info is None:
@@ -457,7 +469,8 @@ def main():
             record["status"] = "failed"
             record["failure_reason"] = f"{type(error).__name__}: {error}"
             observations.append(record)
-            print(f"[{index}/{len(prepared)}] {record['record_id']} FAILED {error}", flush=True)
+            print(f"[{index}/{len(prepared)}] {record['record_id']} FAILED "
+                  f"{visible(error, args.blind)}", flush=True)
             continue
 
         record["status"] = "ok"
@@ -513,7 +526,10 @@ def main():
             flush=True,
         )
         for record in unresolved[:10]:
-            print(f"  {record['record_id']}: {record['failure_reason']}", flush=True)
+            reason = record["failure_reason"]
+            if args.blind:
+                reason = reason.split(":", 1)[0]
+            print(f"  {record['record_id']}: {reason}", flush=True)
         return 1
 
     write_atomic(

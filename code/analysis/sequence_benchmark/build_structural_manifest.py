@@ -67,7 +67,14 @@ def roster(panels, only):
 
 
 def natural_arm(families, splits, writer, counts):
-    """Emit every eligible held-out domain, whole, checked against its recorded digest."""
+    """Emit every eligible held-out domain, whole, checked against its recorded digest.
+
+    A domain that comes from the same accession as its family's reference is left out. The
+    analysis plan asks for that, and reference_budget.py applies the same rule, because
+    scoring a control against a structure solved from its own source compares a sequence with
+    itself rather than with an independent domain. Three such controls exist, all in the
+    sensitivity panel.
+    """
     sequences = read_fasta(FASTA)
     by_id = {}
     for row in csv.DictReader(open(LEDGER)):
@@ -78,6 +85,10 @@ def natural_arm(families, splits, writer, counts):
         if row["pfam"] not in families or row["eligible"] != "1":
             continue
         if int(row["fold"]) not in splits:
+            continue
+        reference = families[row["pfam"]]["accession"]
+        if reference and row["source"] == reference:
+            counts["natural_same_accession"] += 1
             continue
 
         # The ledger's digest is what makes a shortened control detectable -
@@ -166,6 +177,9 @@ def build(derived, destination, panels, only, splits, allocation):
     print(f"  families {len(families)}, splits {sorted(splits)}, allocation {allocation}")
     for arm in ("sa", "consensus", "natural"):
         print(f"  {arm:<10} {counts[arm]}")
+    if counts["natural_same_accession"]:
+        print(f"  excluded {counts['natural_same_accession']} natural controls that share "
+              "their family's reference accession")
     print(f"  distinct sequences {distinct}")
 
 

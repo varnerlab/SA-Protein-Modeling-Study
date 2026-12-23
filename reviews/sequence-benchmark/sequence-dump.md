@@ -37,9 +37,23 @@ written.
 
 `derive_structural_inputs.py` rebuilds each column's permutation from the same seeded stream
 `prepare.py` used, inverts it at the columns the fold retained, and writes real residues.
-Stochastic attention is equivariant under a per-column permutation of the one-hot channels,
-so inverting a draw gives the sequence the sampler would have produced in the original
-alphabet.
+Inverting the permutations recovers the residue identities of the draws the benchmark
+scored. That is the claim, and it is narrower than it first appears.
+
+Stochastic attention is equivariant in distribution under a per-column permutation of the
+one-hot channels. Centring is exactly equivariant and the principal component spectrum is
+invariant, so the variance rule retains the same dimension, but the retained coordinates can
+rotate or change sign, leaving the two memory matrices related by an orthogonal factor. The
+Langevin dynamics then match only when the initial perturbation and every later Gaussian
+draw are carried through that same factor, which reusing a random stream does not do. The
+decoder's first-index tie rule is a second, smaller departure.
+
+So refitting in the original alphabet under the same seeds does not reproduce these
+sequences, and measurement bears that out: all 180 attention draws in the pilot differ that
+way, across 28.2% of aligned positions. Carrying the states through the corresponding basis
+instead reproduces every decoded draw, 34,500 of 34,500 across the main panel. The inverted
+draws are therefore the sequences that were scored, which is what the structural comparison
+needs, rather than a fresh sample from an equivalent procedure.
 
 The resample control is what makes this checkable rather than merely plausible. Those draws
 are training rows drawn with replacement, so reversing them has to return rows of the source

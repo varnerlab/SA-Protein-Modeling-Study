@@ -4,10 +4,13 @@ The inventory decided which entry and chain each family uses. It counted observe
 it did not choose a coordinate to score, and four details make that choice easy to get wrong
 in ways that still produce a plausible structure.
 
-Alternate coordinates. A position can carry more than one alpha carbon. PF01394's reference
-holds 191 alpha-carbon records for 186 observed positions, with alternates at five positions.
-Taking whichever appears first makes the result depend on file order, so this module takes
-the highest positive occupancy and breaks a tie on the alternate-location identifier.
+Alternate coordinates. A position can carry more than one alpha carbon. Across PF01394's five
+domain intervals the reference holds 191 alpha-carbon records for 186 positions, with
+alternates at label positions 156, 222, 277, 307 and 315; the whole chain holds 368 records
+for 358 positions, the other five alternates falling outside the intervals. Taking whichever
+record appears first makes the result depend on file order, so this module takes the highest
+positive occupancy and breaks a tie on the alternate-location identifier. PF07978 needs the
+tie rule for a different reason: its position 99 carries three alternates.
 
 Chain identifiers that look like missing values. PF04280's label chain is the two-letter
 string NA and its author chain is a lowercase d. Anything that coerces NA to a missing value,
@@ -152,6 +155,22 @@ def alpha_carbons(path, label_chain, auth_chain):
     return [best[i][1] for i in sorted(best)], total[0], inventory_digest(data)
 
 
+def resolved_digest(atoms):
+    """Checksum the coordinates actually chosen.
+
+    The inventory's digest covers the records in the file, not the choice made among
+    alternates at a position, because the alternate-location identifier is not one of its
+    fields. Swapping two alternates would leave that digest unchanged while changing the
+    structure scored, so the resolved coordinates carry their own checksum. Fourteen tied
+    positions exist across five main-panel families.
+    """
+    digest = hashlib.sha256()
+    for atom in atoms:
+        digest.update(f"{atom['label_seq']}\t{atom['insert']}\t{atom['x']:.3f}\t"
+                      f"{atom['y']:.3f}\t{atom['z']:.3f}\t{int(atom['modified'])}\n".encode())
+    return digest.hexdigest()
+
+
 def crop(atoms, start, end):
     """Keep the mapped domain interval, by label numbering."""
     kept = [a for a in atoms if start <= a["label_seq"] <= end]
@@ -208,9 +227,9 @@ def extract(pfam, cif, destination):
             stem, extension = os.path.splitext(destination)
             path = f"{stem}_interval{interval['interval']}{extension}"
         write_pdb(kept, path)
-        written.append(path)
+        written.append((path, resolved_digest(kept)))
         print(f"    interval {interval['interval']}: {len(kept)} positions, "
-              f"{modified} modified -> {path}")
+              f"{modified} modified, coordinates {resolved_digest(kept)[:16]} -> {path}")
     return written
 
 

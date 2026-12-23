@@ -30,3 +30,35 @@ The [archived anonymous counts](../../reference-2026-12-22/README.md) support a 
 The pilot would use split 1 and the reduced allocation in four families. PF01394 tests repeated intervals, PF01776 tests a chain from a shared entry, PF04280 covers the gap in the timing data, and PF07814 includes the longest held-out input. PF03474 tests the missing-reference path. Its expected result is a recorded absence and no reference score. Selection used metadata and lengths only.
 
 Check input identity, repeated-chain accounting, residue coverage, memory, elapsed time and both score normalizations before scaling. Recompute the budget from the actual distinct inputs. Decide whether the full or reduced allocation fits the confirmed deadline without seeing the pilot's method rankings. Include pilot predictions in the chosen allocation only when all settings and inputs match. If neither allocation fits, report the achieved coverage and keep conclusions limited to the observed data.
+
+## Addendum, 23 December 2026: the pilot roster
+
+Recorded before any prediction was run, so the expansion cannot be read as a response to
+scores.
+
+The pilot folds six families on split 1 under the reduced allocation, not the four this plan
+first named. PF07978 and PF01780 were added because the original four exercise none of two
+accounting paths the main run depends on. All four pilot fits draw 30 distinct starting rows,
+so repeated starts go untested; PF07978 split 1 draws 13 distinct starts. The pilot also held
+only one member of the pair sharing entry 8A3D, so the aggregation that keeps both families
+together in the bootstrap went untested; PF01780 is the second member.
+
+| Family | Attention | Consensus | Natural | Total | Path exercised |
+|---|---:|---:|---:|---:|---|
+| PF01394 | 30 | 30 | 9 | 69 | five repeated intervals |
+| PF01776 | 30 | 30 | 18 | 78 | shared entry 8A3D |
+| PF01780 | 30 | 30 | 20 | 80 | shared entry 8A3D |
+| PF04280 | 30 | 30 | 13 | 73 | label chain recorded as NA |
+| PF07814 | 30 | 30 | 12 | 72 | longest input, 507 residues |
+| PF07978 | 30 | 30 | 6 | 66 | 13 distinct starting rows |
+| **Total** | **180** | **180** | **78** | **438** | |
+
+All 438 sequences are distinct and run from 35 to 507 residues. PF03474 stays outside the
+count as the expected missing-reference case. The [workload table](workload.csv) and
+[budget](budget.csv) still describe the four-family pilot of 292 observations, and are left
+as the record of what was planned before this addendum.
+
+The choice between the full and reduced allocation still rests on the confirmed deadline and
+measured throughput alone. The folding backend is run with `--blind` so that neither the
+progress log nor a failure message carries a confidence value next to a record identifier,
+since a record identifier names its arm.
