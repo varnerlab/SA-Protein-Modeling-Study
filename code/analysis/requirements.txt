@@ -1,0 +1,39 @@
+# Pinned Python environment for the analysis in code/analysis.
+#
+# Reviewer 2 cited pinned execution environments as a strength of the submission, so the
+# versions that produced the reported numbers are recorded here rather than in prose. Create
+# the environment with:
+#
+#     python3 -m venv .venv
+#     .venv/bin/pip install -r code/analysis/requirements.txt
+#
+# Interpreter: Python 3.12.13. The encoding stage in sequence_benchmark/prepare.py seeds
+# random.Random with a string, and that seeding is stable within a Python minor version, so
+# the interpreter is pinned alongside the packages.
+#
+# The Julia side is pinned separately in code/Manifest.toml at Julia 1.13.5.
+#
+# The local ESMFold backend under code/structure-validation/esmfold-backend keeps its own
+# environment, because it needs torch and transformers and nothing in the analysis does.
+#
+# Replaces the earlier environment of NumPy 1.26.4, SciPy 1.13.1, Biopython 1.85 and
+# Matplotlib 3.9.2. The archive audit reproduces under both, with a worst relative
+# difference of 1.6e-14 across every numeric cell, against an audit tolerance of 1e-8. The
+# 135 categorical encodings written by prepare.py are byte-identical under both, so the
+# fits performed by sequence_benchmark/evaluate.jl are unaffected by the change.
+
+numpy==2.5.5
+scipy==1.18.1
+biopython==1.89
+matplotlib==3.11.2
+
+# Resolved dependencies of the four packages above, pinned so the environment is exact.
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+kiwisolver==1.5.1
+packaging==26.4
+pillow==13.0.0
+pyparsing==3.3.4
+python-dateutil==4.0.0
+tzdata==2026.6

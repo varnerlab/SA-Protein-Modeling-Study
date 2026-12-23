@@ -67,7 +67,7 @@ The positive difference depends on how often substitutions recur. Counting each 
 
 ## Reproduce the audit
 
-Run the [scripts](../../code/analysis/archive_audit/) from the repository root. I used Python 3.12.13, NumPy 1.26.4, HMMER 3.4 with `hmmalign` on the path, and the bundled macOS TM-align executable. The replay passes the prediction first and the reference second, using the default five-decimal output. No new sequences or structures were generated.
+Run the [scripts](../../code/analysis/archive_audit/) from the repository root with the pinned environment in [requirements.txt](../../code/analysis/requirements.txt), which specifies Python 3.12.13 and NumPy 2.5.5. I also used HMMER 3.4 with `hmmalign` on the path, and the bundled macOS TM-align executable. The replay passes the prediction first and the reference second, using the default five-decimal output. No new sequences or structures were generated.
 
 ```sh
 python3 -B code/analysis/archive_audit/replay_structures.py
