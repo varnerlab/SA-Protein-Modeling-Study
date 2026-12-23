@@ -1,0 +1,1 @@
+{"1shg":{"Pfam":{"PF00018":{"description":"SH3 domain","mappings":[{"entity_id":1,"chain_id":"A","struct_asym_id":"A","coverage":1.0,"start":{"author_residue_number":10,"author_insertion_code":"","residue_number":10},"end":{"author_residue_number":55,"author_insertion_code":"","residue_number":55}}],"identifier":"SH3 domain","name":"SH3_1"}}}}

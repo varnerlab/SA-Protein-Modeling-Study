@@ -1,0 +1,89 @@
+To: pnasnexus.editorialoffice@oup.com
+Subject: Request for revision extension, MS# PNASNEXUS-2026-01356
+
+
+Dear Editorial Office,
+
+I am writing to request an extension of the revision deadline for manuscript
+PNASNEXUS-2026-01356, "Training-Free Generation of Protein Sequences from Small Family
+Alignments via Stochastic Attention," which is currently due January 1, 2027. I would be
+grateful for an extension to February 1, 2027.
+
+Both reviewers asked for substantial new analysis. A large part of that work is now
+complete, and I can describe both what is finished and what remains.
+
+
+WHAT IS COMPLETE
+
+Reviewer #1 asked that the benchmark be expanded from eight Pfam families to more than one
+hundred, chosen to cover naturally small seed alignments. I have built and run that
+comparison on 120 new Pfam families. Natural sequences were held out before any model was
+fitted, each family was refit five times with a different group withheld, and ten methods
+were compared, including the Potts model that Reviewer #2 identified as the closest
+competitor. The results narrow the comparative claims in the submitted manuscript, and I
+will report that narrowing directly.
+
+Reviewer #2 asked that the covariation analysis be repeated with the average product
+correction applied. That analysis is complete. The correction removes most of the apparent
+signal, so I will report the corrected result and withdraw the associated claim about
+inter-position coupling.
+
+I have also completed an audit of the archived structural data, which reproduces all 32
+published ESMFold summaries from the archived coordinates, and an inventory of experimental
+reference structures for the 120 new families.
+
+
+WHAT REMAINS, AND WHY IT REQUIRES ADDITIONAL TIME
+
+The structure validation in the submitted manuscript was performed through the ESM Atlas
+folding API. That service has since been retired and now returns HTTP 410 with a notice
+directing users to a replacement that uses a different interface and requires an API key.
+Any new structure prediction therefore requires porting the pipeline to a local
+implementation and validating it against the archived predictions before new families can
+be folded.
+
+The scale of the remaining prediction work follows from the reviewers' requests. Reviewer
+#1 asked for per-sequence structural distributions across every method and family, with
+held-out natural sequences as a positive control. Reviewer #2 asked for an additional
+structure-prediction control using consensus with noise. Together these require predictions
+for every condition rather than for the generated sequences alone. My reference inventory
+identified candidate experimental structures for 77 of the 120 families, of which 46 are
+suitable for the main structural comparison. The resulting workload is approximately 16,600
+to 38,200 structure predictions, which I estimate at 120 to 300 hours of computing time,
+followed by scoring, analysis and figure generation.
+
+The reanalysis has also identified several corrections to the submitted manuscript,
+including the structural normalization issue that Reviewer #1 raises in comments 4 and 5. I
+want to document each correction carefully in the revised text and in the point-by-point
+response rather than report it in haste.
+
+
+PLAN FOR THE EXTENDED PERIOD
+
+By January 3, complete validation of the local structure-prediction implementation against
+the archived predictions.
+
+By January 17, complete the structural comparison for the 46 families, using the revised
+reference-domain definitions.
+
+By January 24, complete the revised figures, the corrected analyses and the structural
+interpretation.
+
+By January 31, complete the revised manuscript, the marked manuscript file, the
+point-by-point response and the cover letter, allowing time for coauthor review and a final
+reproducibility check.
+
+If a February 1 deadline is not possible, I would be glad to know the latest date you can
+accommodate so that I can plan the remaining work around it.
+
+Thank you for considering this request.
+
+Sincerely,
+
+Jeffrey D. Varner, Ph.D.
+Professor
+R.F. Smith School of Chemical and Biomolecular Engineering
+Cornell University
+Ithaca, NY 14850
+jdv27@cornell.edu
+ORCID: 0000-0002-2558-7026

@@ -1,0 +1,9 @@
+family,domains,natural_min,natural_median,natural_max,outputs,output_min,output_median,output_max,below,above
+RRM,68,63,70.0,75,50,71,71.0,71,0,0
+SH3,55,46,47,51,50,48,48.0,48,0,0
+WW,420,29,30.0,34,50,31,31.0,31,0,0
+Kunitz,98,51,53.0,60,50,53,53.0,53,0,0
+zf-C2H2,151,22,23,28,50,23,23.0,23,0,0
+PDZ,44,73,85.0,93,50,83,83.0,83,0,0
+Pkinase,37,247,263,307,50,262,262.0,262,0,0
+Defensin_beta,45,33,36,36,50,36,36.0,36,0,0

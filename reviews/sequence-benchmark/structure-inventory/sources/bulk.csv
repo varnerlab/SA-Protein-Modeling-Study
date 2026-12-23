@@ -1,0 +1,4 @@
+url,release_date,sha256
+https://ftp.ebi.ac.uk/pub/databases/msd/sifts/flatfiles/tsv/pdb_chain_pfam.tsv.gz,2026-12-13,8e07eb4b04d2983b9031b1c07e35a23d11827ac91103b05642a0c7184a9bdc12
+https://ftp.ebi.ac.uk/pub/databases/msd/sifts/flatfiles/tsv/uniprot_segments_observed.tsv.gz,2026-12-13,d7a043301fbe11ab606b205694c2d66912ad3f02ab9839fd188ea8a9284abaa3
+https://files.wwpdb.org/pub/pdb/derived_data/index/entries.idx,2026-12-13,ea0d13d5798eb1fc4eba688d5cecd8adcf5d6add2fdef90093265de9d11920db

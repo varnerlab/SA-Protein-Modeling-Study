@@ -1,0 +1,1 @@
+{"1e4s":{"Pfam":{"PF00711":{"description":"Beta defensin","mappings":[{"entity_id":1,"chain_id":"A","struct_asym_id":"A","coverage":1.0,"start":{"author_residue_number":33,"author_insertion_code":"","residue_number":1},"end":{"author_residue_number":68,"author_insertion_code":"","residue_number":36}}],"identifier":"Beta defensin","name":"Defensin_beta"}}}}

@@ -1,0 +1,9 @@
+family,pfam,n,columns,dimension,spread,retained_variance,draw_seed,historical_boot_seed,historical_boot_n,julia,blas,blas_threads
+RRM,PF00076,150,71,59,0.9999638391039545,0.95,42,314,1000,1.12.7,LBTConfig([ILP64] libopenblas64_.dylib),24
+SH3,PF00018,150,48,46,0.9999364239868225,0.95,42,314,1000,1.12.7,LBTConfig([ILP64] libopenblas64_.dylib),24
+WW,PF00397,150,31,186,0.9999774570595755,0.95,42,314,1000,1.12.7,LBTConfig([ILP64] libopenblas64_.dylib),24
+Kunitz,PF00014,150,53,80,0.9999617550521608,0.95,42,314,1000,1.12.7,LBTConfig([ILP64] libopenblas64_.dylib),24
+zf-C2H2,PF00096,150,23,106,0.9999767080334421,0.95,42,314,1000,1.12.7,LBTConfig([ILP64] libopenblas64_.dylib),24
+PDZ,PF00595,150,83,37,0.999914098153289,0.95,42,314,1000,1.12.7,LBTConfig([ILP64] libopenblas64_.dylib),24
+Pkinase,PF00069,150,262,34,0.9999591020183989,0.95,42,314,1000,1.12.7,LBTConfig([ILP64] libopenblas64_.dylib),24
+Defensin_beta,PF00711,150,36,37,0.9996999467871823,0.95,42,314,1000,1.12.7,LBTConfig([ILP64] libopenblas64_.dylib),24

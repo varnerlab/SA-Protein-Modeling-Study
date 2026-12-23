@@ -1,0 +1,17 @@
+family,predictor,stored_rows,intact_distinct,intact_missing,noise_distinct,noise_missing,missing,same_backend_distinct,same_backend_rows
+RRM,ESMFold,50,50,17,50,50,67,167,200
+RRM,AF2,50,50,17,50,50,67,167,200
+SH3,ESMFold,50,50,20,50,50,70,170,200
+SH3,AF2,50,50,20,50,50,70,170,200
+WW,ESMFold,50,50,1,50,50,51,151,200
+WW,AF2,50,50,1,50,50,51,151,200
+Kunitz,ESMFold,50,50,15,50,50,65,165,200
+Kunitz,AF2,50,50,15,50,50,65,165,200
+zf-C2H2,ESMFold,50,50,35,50,50,85,185,200
+zf-C2H2,AF2,50,50,35,50,50,85,185,200
+PDZ,ESMFold,44,44,36,50,50,86,180,188
+PDZ,AF2,44,44,36,50,50,86,180,188
+Pkinase,ESMFold,37,37,37,50,50,87,174,174
+Pkinase,AF2,37,37,37,50,50,87,174,174
+Defensin_beta,ESMFold,45,45,1,50,50,51,146,190
+Defensin_beta,AF2,45,45,1,50,50,51,146,190

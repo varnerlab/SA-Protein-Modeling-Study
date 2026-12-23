@@ -1,0 +1,19 @@
+To: pnasnexus.editorialoffice@oup.com
+Subject: Revision extension request for PNASNEXUS-2026-01356
+
+Dear Editorial Office,
+
+Would it be possible to extend the revision deadline for PNASNEXUS-2026-01356, "Training-Free Generation of Protein Sequences from Small Family Alignments via Stochastic Attention," from January 1 to February 1, 2027?
+
+In response to Reviewer #1, I have expanded the benchmark from eight Pfam families to 120, with natural sequences held out before fitting. In response to Reviewer #2, I have repeated the covariation analysis with the average product correction, which removes most of the apparent signal and leads me to withdraw the associated claim. Both results narrow the comparative claims in the submitted manuscript.
+
+The remaining work is the structural comparison. The ESM Atlas folding API used in the submitted manuscript has been retired and returns HTTP 410, so the pipeline must be ported to a local implementation and validated against the archived predictions before new families can be folded. The reviewers' requests for per-sequence distributions across all methods and for a consensus-with-noise control imply roughly 16,600 to 38,200 new predictions across the 46 families that have suitable experimental references.
+
+The additional month would let me complete those predictions, document the corrections the reanalysis identified, and prepare the point-by-point response properly. If February 1 is not possible, I would be glad to know the latest date you can accommodate.
+
+Thank you for considering this request.
+
+Sincerely,
+
+Jeffrey D. Varner
+Cornell University

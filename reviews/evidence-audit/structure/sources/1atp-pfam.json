@@ -1,0 +1,1 @@
+{"1atp":{"Pfam":{"PF00069":{"description":"Protein kinase domain","mappings":[{"entity_id":1,"chain_id":"E","struct_asym_id":"A","coverage":1.0,"start":{"author_residue_number":43,"author_insertion_code":"","residue_number":43},"end":{"author_residue_number":297,"author_insertion_code":"","residue_number":297}}],"identifier":"Protein kinase domain","name":"Pkinase"}}}}

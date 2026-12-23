@@ -1,0 +1,1 @@
+{"1be9":{"Pfam":{"PF00595":{"description":"PDZ domain","mappings":[{"entity_id":1,"chain_id":"A","struct_asym_id":"A","coverage":1.0,"start":{"author_residue_number":313,"author_insertion_code":"","residue_number":17},"end":{"author_residue_number":391,"author_insertion_code":"","residue_number":95}}],"identifier":"PDZ domain","name":"PDZ"}}}}

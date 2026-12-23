@@ -1,0 +1,9 @@
+family,training,source_names,stored,intact,shortened,intact_equal_length,max_removed,total_removed,beta_generation,ceiling
+RRM,68,50,50,33,17,10,4,25,8,8
+SH3,55,46,50,30,20,6,3,27,8,8
+WW,420,373,50,49,1,9,3,3,11,11
+Kunitz,99,46,50,35,15,33,7,53,8,8
+zf-C2H2,151,70,50,15,35,15,4,68,9,10
+PDZ,44,36,44,8,36,0,13,162,6,7
+Pkinase,37,37,37,0,37,0,58,708,6,7
+Defensin_beta,45,45,45,44,1,29,1,1,6,7

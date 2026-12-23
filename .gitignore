@@ -30,3 +30,19 @@ JuliaLocalPreferences.toml
 # Large Pfam alignment files (multi-GB)
 code/pfam-census/data/Pfam-A.seed.gz
 code/pfam-census/data/Pfam-A.full.gz
+
+# macOS directory metadata
+.DS_Store
+
+# Local ESMFold backend: virtual environment and predicted structures.
+# fold.py records the checkpoint revision and weight digest in provenance.json, so a run is
+# reproducible without committing either the environment or the predicted coordinates.
+code/structure-validation/esmfold-backend/.venv/
+code/structure-validation/esmfold-backend/predictions/
+code/structure-validation/esmfold-backend/*.log
+
+# Benchmark reference snapshot (419 MB of numerical archives, 22 December 2026).
+# The SHA-256 digest of every archive and member is committed in archives.csv and
+# members.csv, and benchmark_snapshot.py regenerates and verifies the archives, so the
+# snapshot is deposited with the Zenodo record rather than stored in git history.
+reviews/sequence-benchmark/reference-2026-12-22/*.zip

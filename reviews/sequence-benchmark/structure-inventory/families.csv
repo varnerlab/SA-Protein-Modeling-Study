@@ -1,0 +1,121 @@
+pfam,name,depth,depth_band,length_band,eligible_median,eligible,equal_length_splits,linked_entries,initial,checked_chains,passes,status,flags,pdb,auth_chain,label_chain,accession,method,resolution,intervals,min_mapping,min_observed,seed_source,review,pdb_url
+PF00175,NAD_binding_1,34,20-50,medium,110.5,34,2,242,1,1,1,candidate,,3w5h,A,A,P83686,X-RAY DIFFRACTION,0.78,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/3W5H
+PF00389,2-Hacid_dh,78,51-100,long,315.0,78,3,154,1,1,1,candidate,,6t92,AAA,A,G0SGU4,X-RAY DIFFRACTION,1.12,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/6T92
+PF00505,HMG_box,26,20-50,short,69.0,26,5,117,1,1,1,candidate,,7jjk,A,A,O94993,X-RAY DIFFRACTION,1.4,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/7JJK
+PF00609,DAGK_acc,32,20-50,medium,158.0,32,2,1,1,1,1,candidate,,9tnm,A,A,P23743,X-RAY DIFFRACTION,2.23,1,1.0,0.8571428571428571,0,routine,https://www.rcsb.org/structure/9TNM
+PF00686,CBM_20,47,20-50,medium,97,47,5,86,1,2,1,candidate,,8zrz,A,A,P36924,X-RAY DIFFRACTION,1.26,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/8ZRZ
+PF00756,Esterase,20,20-50,long,249.0,20,0,64,1,1,1,candidate,,4qek,A,A,P9WQN9,X-RAY DIFFRACTION,1.299,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/4QEK
+PF00795,CN_hydrolase,52,51-100,long,272.0,52,2,95,1,1,1,candidate,,4lf0,A,A,Q9L543,X-RAY DIFFRACTION,1.1,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/4LF0
+PF01087,GalP_UDP_transf,64,51-100,long,202.0,64,0,13,1,1,1,candidate,,6gqd,A,A,P07902,X-RAY DIFFRACTION,1.523,1,1.0,0.9771428571428571,0,routine,https://www.rcsb.org/structure/6GQD
+PF01127,Sdh_cyt,57,51-100,medium,119,57,3,74,1,1,1,candidate,,2bs2,C,C,P17413,X-RAY DIFFRACTION,1.78,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/2BS2
+PF01242,PTPS,83,51-100,medium,126,83,5,17,1,1,1,candidate,,3d7j,A,A,O86696,X-RAY DIFFRACTION,1.45,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/3D7J
+PF01290,Thymosin,26,20-50,short,39.0,26,4,12,1,3,1,candidate,,4pl7,A,A,P62328,X-RAY DIFFRACTION,2.3,1,1.0,0.9230769230769231,0,routine,https://www.rcsb.org/structure/4PL7
+PF01394,Clathrin_propel,49,20-50,short,37,49,5,37,1,1,1,candidate,multiple_intervals,9c0y,A,A,Q00610,X-RAY DIFFRACTION,1.4,5,1.0,1.0,0,check_reference,https://www.rcsb.org/structure/9C0Y
+PF01437,PSI,94,51-100,short,51.0,94,4,53,1,1,1,candidate,,3al9,A,A,P70207,X-RAY DIFFRACTION,2.1,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/3AL9
+PF01442,Apolipoprotein,87,51-100,long,190,87,5,62,0,45,1,candidate,resolution,1av1,A,A,P02647,X-RAY DIFFRACTION,4,1,1.0,1.0,0,check_reference,https://www.rcsb.org/structure/1AV1
+PF01465,GRIP,97,51-100,short,44,97,5,2,1,1,1,candidate,,1upt,B,B,Q13439,X-RAY DIFFRACTION,1.7,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/1UPT
+PF01512,Complex1_51K,82,51-100,medium,149.5,82,0,392,1,1,1,candidate,,32qq,B,B,O66841,X-RAY DIFFRACTION,1.6,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/32QQ
+PF01522,Polysacc_deac_1,72,51-100,medium,126.0,72,3,63,1,1,1,candidate,,7bkf,A,A,A0A6L7H2K2,X-RAY DIFFRACTION,1.139,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/7BKF
+PF01554,MatE,47,20-50,long,162,47,5,32,1,1,1,candidate,multiple_intervals,3w4t,A,A,Q8U2X0,X-RAY DIFFRACTION,2.096,2,1.0,0.9698795180722891,0,check_reference,https://www.rcsb.org/structure/3W4T
+PF01740,STAS,67,51-100,medium,107,67,5,98,1,1,1,candidate,,3f43,A,A,Q9X0H0,X-RAY DIFFRACTION,1.59,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/3F43
+PF01776,Ribosomal_L22e,88,51-100,medium,109.0,88,5,569,1,1,1,candidate,shared_entry,8a3d,O,W,P35268,ELECTRON MICROSCOPY,1.67,1,1.0,0.9,0,check_reference,https://www.rcsb.org/structure/8A3D
+PF01780,Ribosomal_L37ae,96,51-100,medium,85.0,96,5,745,1,1,1,candidate,shared_entry,8a3d,j,QA,P61513,ELECTRON MICROSCOPY,1.67,1,1.0,1.0,0,check_reference,https://www.rcsb.org/structure/8A3D
+PF01920,Prefoldin_2,53,51-100,medium,106,53,5,11,1,1,1,candidate,,3aei,A,A,Q5JE62,X-RAY DIFFRACTION,1.7,1,1.0,0.9494949494949495,0,routine,https://www.rcsb.org/structure/3AEI
+PF02026,RyR,88,51-100,medium,91.0,88,5,240,1,1,1,candidate,multiple_intervals,4esu,A,A,P11716,X-RAY DIFFRACTION,1.59,2,1.0,1.0,0,check_reference,https://www.rcsb.org/structure/4ESU
+PF02199,SapA,76,51-100,short,33.0,76,5,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF02714,RSN1_7TM,75,51-100,long,274,75,5,41,1,1,1,candidate,,8grn,A,A,Q9XEA1,ELECTRON MICROSCOPY,2.5,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/8GRN
+PF02774,Semialdhyde_dhC,32,20-50,long,179.5,32,0,63,1,1,1,candidate,,4r3n,A,A,Q8DQ00,X-RAY DIFFRACTION,1.35,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/4R3N
+PF02779,Transket_pyr,79,51-100,long,177,79,1,189,1,1,1,candidate,,6tj8,A,A,P27302,X-RAY DIFFRACTION,0.921,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/6TJ8
+PF02840,Prp18,79,51-100,medium,143,79,5,10,1,1,1,candidate,,9if7,SD,Y,A0A640KFR7,ELECTRON MICROSCOPY,2.7,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/9IF7
+PF02932,Neur_chan_memb,50,20-50,long,234.5,50,1,474,1,1,1,candidate,,9dms,A,A,P02708,ELECTRON MICROSCOPY,1.92,1,1.0,0.8181818181818182,0,routine,https://www.rcsb.org/structure/9DMS
+PF03029,ATP_bind_1,30,20-50,long,241.0,30,2,10,1,1,1,candidate,,1yrb,A,A,Q9UYR9,X-RAY DIFFRACTION,1.75,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/1YRB
+PF03172,HSR,47,20-50,medium,99,47,5,1,1,1,1,candidate,resolution,9tnz,A,A,P23497,ELECTRON MICROSCOPY,3.52,1,1.0,1.0,0,check_reference,https://www.rcsb.org/structure/9TNZ
+PF03407,Nucleotid_trans,36,20-50,long,207.0,36,1,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF03474,DMA,23,20-50,short,37,23,5,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF03493,BK_channel_a,60,51-100,medium,90.0,60,3,59,1,1,1,candidate,,6v5a,A,A,Q12791,X-RAY DIFFRACTION,2,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/6V5A
+PF03725,RNase_PH_C,77,51-100,short,67,77,5,94,1,1,1,candidate,,2je6,B,B,Q9UXC2,X-RAY DIFFRACTION,1.6,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/2JE6
+PF03810,IBN_N,52,51-100,short,73.0,52,1,185,1,1,1,candidate,,1ibr,B,B,Q14974,X-RAY DIFFRACTION,2.3,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/1IBR
+PF03850,Tfb4,21,20-50,long,287,21,0,87,1,1,1,candidate,,28jm,F,F,Q13889,ELECTRON MICROSCOPY,3.29,1,1.0,0.921146953405018,0,routine,https://www.rcsb.org/structure/28JM
+PF04086,SRP-alpha_N,96,51-100,long,278,95,1,5,1,4,1,span_review,span,2fh5,A,A,P08240,X-RAY DIFFRACTION,2.45,1,1.0,0.9320388349514563,0,check_reference,https://www.rcsb.org/structure/2FH5
+PF04119,HSP9_HSP12,82,51-100,short,59.0,82,5,3,1,1,1,candidate,seed_source conformer,2l9q,A,A,P22943,SOLUTION NMR,,1,1.0,1.0,1,check_reference,https://www.rcsb.org/structure/2L9Q
+PF04280,Tim44,61,51-100,medium,147,61,5,119,1,1,1,candidate,,7of0,d,NA,Q9BRJ2,ELECTRON MICROSCOPY,2.2,1,1.0,0.9395973154362416,0,routine,https://www.rcsb.org/structure/7OF0
+PF04418,DUF543,43,20-50,short,73,43,3,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF04423,Rad50_zn_hook,51,51-100,short,53,51,5,10,1,1,1,candidate,,5gox,A,A,Q92878,X-RAY DIFFRACTION,2.405,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/5GOX
+PF04438,zf-HIT,84,51-100,short,31.0,84,5,32,1,1,1,candidate,,7zi4,R,I,Q9C086,ELECTRON MICROSCOPY,3.2,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/7ZI4
+PF04561,RNA_pol_Rpb2_2,22,20-50,long,188.5,22,2,1326,1,1,1,candidate,,9bz0,B,B,I3LGP4,ELECTRON MICROSCOPY,1.9,1,1.0,0.9536082474226805,0,routine,https://www.rcsb.org/structure/9BZ0
+PF04696,Pinin_SDK_memA,87,51-100,medium,125,87,2,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF04731,Caudal_act,23,20-50,medium,134,23,0,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF04874,Mak16,99,51-100,medium,103,99,4,33,0,3,0,sparse_coordinates,,,,,,,,,,,,no_candidate,
+PF05023,Phytochelatin,60,51-100,long,209.5,60,2,5,1,1,1,candidate,seed_source,2bu3,A,A,Q8YY76,X-RAY DIFFRACTION,1.4,1,1.0,0.9241706161137441,1,check_reference,https://www.rcsb.org/structure/2BU3
+PF05291,Bystin,81,51-100,long,298,81,1,76,1,1,1,candidate,,5wwo,A,A,P38333,X-RAY DIFFRACTION,2.4,1,1.0,0.8233438485804416,0,routine,https://www.rcsb.org/structure/5WWO
+PF05349,GATA-N,29,20-50,long,174,29,1,2,0,2,0,sparse_coordinates,,,,,,,,,,,,no_candidate,
+PF05386,TEP1_N,20,20-50,short,29.0,20,5,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF05672,MAP7,40,20-50,medium,153,39,5,1,0,1,0,sparse_coordinates,,,,,,,,,,,,no_candidate,
+PF06246,Isy1,94,51-100,long,262.5,94,0,28,0,3,0,sparse_coordinates,,,,,,,,,,,,no_candidate,
+PF06444,NADH_dehy_S2_C,34,20-50,short,55.0,34,5,241,1,1,1,candidate,,9smi,N,N,P03892,ELECTRON MICROSCOPY,2.01,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/9SMI
+PF06448,DUF1081,25,20-50,medium,112,25,5,8,0,8,1,candidate,resolution,9bd1,A,A,P04114,ELECTRON MICROSCOPY,5.4,1,1.0,0.8214285714285714,0,check_reference,https://www.rcsb.org/structure/9BD1
+PF06464,DMAP_binding,20,20-50,medium,113.0,20,0,4,0,4,1,span_review,span conformer,8v9u,A,A,P26358,SOLUTION NMR,,1,0.857,1.0,0,check_reference,https://www.rcsb.org/structure/8V9U
+PF06625,DUF1151,25,20-50,medium,109,25,1,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF06747,CHCH,48,20-50,short,35.0,48,5,339,1,1,1,candidate,,8ud1,1X,X,F1SLR1,ELECTRON MICROSCOPY,2.1,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/8UD1
+PF07064,RIC1,65,51-100,long,254,65,4,1,0,1,0,sparse_coordinates,,,,,,,,,,,,no_candidate,
+PF07086,Jagunal,28,20-50,long,186.0,28,2,1,1,1,1,candidate,,6wvd,A,A,Q8N5M9,X-RAY DIFFRACTION,2.25,1,0.994,0.9261363636363636,0,routine,https://www.rcsb.org/structure/6WVD
+PF07546,EMI,85,51-100,short,70.5,84,4,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF07738,Sad1_UNC,23,20-50,medium,134,23,1,17,1,1,1,candidate,,6wmd,A,A,Q9UH99,X-RAY DIFFRACTION,1.5,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/6WMD
+PF07773,TCTN_DUF1619,56,51-100,long,302.0,56,2,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF07814,WAPL,59,51-100,long,344,59,2,1,1,1,1,candidate,,4k6j,A,A,Q7Z5K2,X-RAY DIFFRACTION,2.6205,1,1.0,0.9806094182825484,0,routine,https://www.rcsb.org/structure/4K6J
+PF07850,Renin_r,25,20-50,medium,97,25,2,44,0,3,0,sparse_coordinates,,,,,,,,,,,,no_candidate,
+PF07978,NIPSNAP,26,20-50,medium,100.0,26,2,5,1,1,1,candidate,,5k9f,A,A,Q13VQ7,X-RAY DIFFRACTION,1.65,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/5K9F
+PF08288,PIGA,20,20-50,medium,90.0,20,5,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF08409,TMTC_DUF1736,78,51-100,short,75.0,78,5,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF08634,Pet127,91,51-100,long,275,91,4,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF08645,PNK3P,23,20-50,long,173,23,0,17,1,1,1,candidate,,3zvl,A,A,Q9JLV6,X-RAY DIFFRACTION,1.65,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/3ZVL
+PF08702,Fib_alpha,61,51-100,medium,143,61,5,38,1,1,1,candidate,,1m1j,A,A,P14448,X-RAY DIFFRACTION,2.7,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/1M1J
+PF08806,Sep15_SelM,31,20-50,short,75.0,26,3,2,1,1,1,candidate,conformer,2a4h,A,A,Q9VVJ7,SOLUTION NMR,,1,1.0,1.0,0,check_reference,https://www.rcsb.org/structure/2A4H
+PF09072,TMA7,54,51-100,short,62.0,54,5,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF09262,PEX-1N,96,51-100,short,77.0,96,4,2,1,1,1,candidate,,1wlf,A,A,Q5BL07,X-RAY DIFFRACTION,2.05,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/1WLF
+PF09368,Sas10,89,51-100,short,74,89,5,44,1,1,1,candidate,,9n74,NB,GA,Q12136,ELECTRON MICROSCOPY,2.65,1,1.0,0.9733333333333334,0,routine,https://www.rcsb.org/structure/9N74
+PF09447,Cnl2_NKP2,51,51-100,short,65,51,5,11,1,1,1,candidate,seed_source,10fi,Z,K,Q06162,ELECTRON MICROSCOPY,3.3,1,1.0,0.828125,1,check_reference,https://www.rcsb.org/structure/10FI
+PF09649,CHZ,46,20-50,short,34.0,46,5,3,1,2,1,candidate,resolution,8qz0,K,V,P40019,ELECTRON MICROSCOPY,3.8,1,1.0,1.0,0,check_reference,https://www.rcsb.org/structure/8QZ0
+PF09749,HVSL,91,51-100,long,251,91,1,6,1,1,1,candidate,,5uqj,A,A,Q12208,X-RAY DIFFRACTION,1.8,1,0.969,0.9495412844036697,0,routine,https://www.rcsb.org/structure/5UQJ
+PF09808,SNAPC1,59,51-100,long,194,59,1,18,1,1,1,candidate,,7zwd,a,U,Q16533,ELECTRON MICROSCOPY,3.0,1,1.0,0.918918918918919,0,routine,https://www.rcsb.org/structure/7ZWD
+PF10075,CSN8_PSD8_EIF3K,32,20-50,medium,142.0,32,0,225,1,1,1,candidate,,1rz4,A,A,Q9UBQ5,X-RAY DIFFRACTION,2.1,1,1.0,0.9857142857142858,0,routine,https://www.rcsb.org/structure/1RZ4
+PF10163,EnY2,89,51-100,medium,82,89,2,19,1,1,1,candidate,,4dhx,B,B,Q9NPA8,X-RAY DIFFRACTION,2.1,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/4DHX
+PF10182,Flo11,31,20-50,medium,151.0,30,5,5,1,1,1,candidate,,5fv5,A,A,C4R2D7,X-RAY DIFFRACTION,1.4,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/5FV5
+PF10210,MRP-S32,25,20-50,medium,92,25,1,112,1,2,1,candidate,,7qi4,a,QB,Q9Y6G3,ELECTRON MICROSCOPY,2.21,1,1.0,0.9166666666666666,0,routine,https://www.rcsb.org/structure/7QI4
+PF10215,Ost4,48,20-50,short,34.0,48,5,16,1,1,1,candidate,,9n9j,K2,M,P0C6T2,ELECTRON MICROSCOPY,3.2,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/9N9J
+PF10223,Menorin,53,51-100,long,241,53,3,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF10225,NEMP,58,51-100,long,249.0,58,3,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF11027,DUF2615,31,20-50,medium,101,31,4,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF12067,Sox17_18_mid,28,20-50,short,51.0,28,3,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF12287,Caprin-1_C,24,20-50,long,315.0,24,0,0,0,0,0,fragment_only,,,,,,,,,,,,no_candidate,
+PF12295,Symplekin_C,46,20-50,long,181.0,46,1,6,0,3,0,sparse_coordinates,,,,,,,,,,,,no_candidate,
+PF12304,BCLP,23,20-50,long,183,23,1,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF12317,IFT46_B_C,43,20-50,long,212.0,42,2,2,0,2,0,sparse_coordinates,,,,,,,,,,,,no_candidate,
+PF12329,TMF_DNA_bd,46,20-50,short,74.0,46,5,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF12352,V-SNARE_C,20,20-50,short,66.0,20,5,2,1,1,1,candidate,,2nps,C,C,Q9JI51,X-RAY DIFFRACTION,2.5,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/2NPS
+PF12716,Apq12,62,51-100,short,54.0,62,5,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF13765,PRY,88,51-100,short,49.0,88,5,232,1,1,1,candidate,,7w0q,A,A,Q9C029,X-RAY DIFFRACTION,1.1,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/7W0Q
+PF13813,MBOAT_2,84,51-100,medium,89.0,84,4,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF13851,GAS,45,20-50,long,200,45,5,9,1,1,1,candidate,,8glv,EN,MQ,Q7XJ96,ELECTRON MICROSCOPY,3.1,1,1.0,0.945,0,routine,https://www.rcsb.org/structure/8GLV
+PF13891,zf-C3Hc3H,71,51-100,short,63,71,4,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF13926,DUF4211,70,51-100,medium,139.5,70,5,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF14484,FISNA,99,51-100,short,72,99,5,26,0,13,1,candidate,,8ej4,A,A,Q96P20,ELECTRON MICROSCOPY,3.4,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/8EJ4
+PF14670,FXa_inhibition,87,51-100,short,37,87,5,376,1,1,1,candidate,,9i24,L,B,P00742,X-RAY DIFFRACTION,1.2,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/9I24
+PF14694,LINES_N,21,20-50,long,350,21,4,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF14798,Ca_hom_mod,62,51-100,long,251.0,62,3,30,1,1,1,candidate,,7d60,A,A,Q8N5C1,ELECTRON MICROSCOPY,2.61,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/7D60
+PF14977,FAM194,27,20-50,long,204,27,3,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF15049,DUF4534,24,20-50,long,161.0,24,5,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF15320,RAM,26,20-50,short,79.5,26,1,1,0,1,0,partial_mapping,,,,,,,,,,,,no_candidate,
+PF15792,LAS2,21,20-50,short,75,21,4,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF15949,DUF4757,26,20-50,medium,157.5,26,0,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF16178,Anoct_dimer,99,51-100,long,226,99,3,39,1,1,1,candidate,,9o1i,A,B,Q6P9J9,ELECTRON MICROSCOPY,2.49,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/9O1I
+PF16517,Nore1-SARAH,50,20-50,short,40.0,50,5,3,1,1,1,candidate,,4oh8,B,B,Q8WWW0,X-RAY DIFFRACTION,2.281,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/4OH8
+PF16717,RAC_head,67,51-100,medium,96,67,5,4,1,1,1,candidate,,7x34,C,A,P32527,ELECTRON MICROSCOPY,3.1,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/7X34
+PF16739,CARD_2,32,20-50,medium,92.0,32,4,46,1,1,1,candidate,,4o9l,A,A,A0A3Q2ICL5,X-RAY DIFFRACTION,1.944,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/4O9L
+PF16900,REPA_OB_2,96,51-100,medium,98.0,96,5,7,1,1,1,candidate,,1jmc,A,B,P27694,X-RAY DIFFRACTION,2.4,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/1JMC
+PF17654,Trnau1ap,34,20-50,medium,123.5,34,0,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF18373,Spectrin_2,31,20-50,short,78,31,5,3,1,1,1,candidate,,5j1h,A,A,Q15149,X-RAY DIFFRACTION,2.8,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/5J1H
+PF18635,EpCAM_N,42,20-50,short,38,41,5,9,1,1,1,candidate,,9pi9,E,E,P09758,X-RAY DIFFRACTION,1.56,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/9PI9
+PF19311,KELAA,31,20-50,short,32,31,5,1,1,1,1,candidate,,8qat,C,C,Q8N612,ELECTRON MICROSCOPY,3.2,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/8QAT
+PF20443,LAP1_N,24,20-50,long,224.5,24,1,0,0,0,0,no_link,,,,,,,,,,,,no_candidate,
+PF20637,ATG5_HBR,89,51-100,short,59,89,5,13,1,1,1,candidate,,4tq1,A,A,Q9H1Y0,X-RAY DIFFRACTION,1.802,1,1.0,1.0,0,routine,https://www.rcsb.org/structure/4TQ1

@@ -1,0 +1,2 @@
+record_id,sequence,family,method,archive_index,sa_chain,archive_pdb,reference,archive_plddt_all_atom,archive_tm_whole_chain,archive_sequence_sha256,selection_reason
+zf-C2H2|Bootstrap|29,FTCPECGKRFSQKSNCWHTEDH,zf-C2H2,Bootstrap,29,,code/structure-validation/data/PF00096/structures/bootstrap/bootstrap_29.pdb,code/structure-validation/data/PF00096/reference/1ZAA_C.pdb,63.56284153005465,0.2095,2d63fce02ee0d6134444cb4192a141ddb8df76e68d27586003450361203ddf13,shortest_archived

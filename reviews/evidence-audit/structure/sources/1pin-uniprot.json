@@ -1,0 +1,1 @@
+{"1pin":{"UniProt":{"Q13526":{"name":"PIN1_HUMAN","mappings":[{"entity_id":1,"chain_id":"A","struct_asym_id":"A","unp_start":1,"unp_end":163,"start":{"author_residue_number":null,"author_insertion_code":"","residue_number":1},"end":{"author_residue_number":163,"author_insertion_code":"","residue_number":163},"identity":1.0,"coverage":1.0}],"identifier":"PIN1_HUMAN"}}}}

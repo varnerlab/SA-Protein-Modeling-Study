@@ -1,0 +1,1 @@
+{"1pin":{"Pfam":{"PF00639":{"description":"PPIC-type PPIASE domain","mappings":[{"entity_id":1,"chain_id":"A","struct_asym_id":"A","coverage":1.0,"start":{"author_residue_number":59,"author_insertion_code":"","residue_number":59},"end":{"author_residue_number":163,"author_insertion_code":"","residue_number":163}}],"identifier":"PPIC-type PPIASE domain","name":"Rotamase"}}}}

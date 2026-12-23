@@ -1,0 +1,15 @@
+family,pfam,pdb,uniprot,auth,label,first,last,repeat,model,analysis,annotation
+RRM,PF00076,1FXL,P26378,A,B,41,111,1,1,primary,PDBe-Pfam
+RRM,PF00076,1FXL,P26378,A,B,127,195,2,1,primary,PDBe-Pfam
+SH3,PF00018,1SHG,P07751,A,A,10,55,1,1,primary,PDBe-Pfam
+WW,PF00397,1PIN,Q13526,A,A,7,37,1,1,primary,InterPro-Pfam
+WW,PF00397,1PIN,Q13526,A,A,6,37,1,1,cath,PDBe-CATH
+WW,PF00397,1PIN,Q13526,A,A,5,39,1,1,uniprot,UniProt
+Kunitz,PF00014,1BPI,P00974,A,A,4,56,1,1,primary,PDBe-Pfam
+zf-C2H2,PF00096,1ZAA,P08046,C,C,5,29,1,1,primary,PDBe-Pfam
+zf-C2H2,PF00096,1ZAA,P08046,C,C,35,57,2,1,primary,PDBe-Pfam
+zf-C2H2,PF00096,1ZAA,P08046,C,C,63,85,3,1,primary,PDBe-Pfam
+PDZ,PF00595,1BE9,P31016,A,A,313,391,1,1,primary,PDBe-Pfam
+Pkinase,PF00069,1ATP,P05132,E,A,43,297,1,1,primary,PDBe-Pfam
+Pkinase,PF00069,1ATP,P05132,E,A,43,297,1,1,omit197,PDBe-Pfam
+Defensin_beta,PF00711,1E4S,Q09753,A,A,33,68,1,1,primary,PDBe-Pfam
