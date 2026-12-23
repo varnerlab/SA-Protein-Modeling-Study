@@ -39,11 +39,13 @@ This comparison uses eight selected families, the alignment-filtered training da
 
 ## Evidence and reproducibility
 
-The [historical replay](replay/checks.csv) reproduced all 96 values exactly across 16 rows, including standard errors. The original individual control records were unavailable, so row-by-row agreement with the historical run cannot be checked. The [replay directory](replay/) contains reconstructed records, pre-decoding vectors, identifiers, final-sequence novelty and run settings. A second run produced identical bytes for all 19 CSV files. An independent calculation using exact fractions verified the matching objectives for both limits in all eight families. Direct character comparisons reproduced all 24 diversity comparisons.
+The [historical replay](replay/checks.csv) reproduced all 96 values exactly across 16 rows, including standard errors. The original individual control records were unavailable, so row-by-row agreement with the historical run cannot be checked. The [replay directory](replay/) contains reconstructed records, pre-decoding vectors, identifiers, final-sequence novelty and run settings. A second run under the same environment produced identical bytes for all 19 CSV files. An independent calculation using exact fractions verified the matching objectives for both limits in all eight families. Direct character comparisons reproduced all 24 diversity comparisons.
 
 The [methods](methods.md) explain the matching, secondary measures and uncertainty. The [summary](summary.csv) gives counts, residual imbalance and differences. The [per-method results](measures.csv), [stored ranges](stored.csv), [matched indices](pairs.csv) and [percentiles](percentiles.csv) provide the underlying comparisons. The [input inventory](inputs.csv) records file hashes.
 
-Run the [audit scripts](../../../code/analysis/archive_audit/) from the project root with Julia 1.12.7 and the existing project environment. I used Python 3.12.13 with NumPy 1.26.4, SciPy 1.13.1 and Matplotlib 3.9.2. The replay checks the archived source and summary hashes and stops if a historical value differs by more than 10⁻¹⁰. The commands write only the comparison outputs in this folder.
+Run the [audit scripts](../../../code/analysis/archive_audit/) from the project root with Julia 1.13.5 and the pinned project environment in [Manifest.toml](../../../code/Manifest.toml). I used Python 3.12.13 with NumPy 1.26.4, SciPy 1.13.1 and Matplotlib 3.9.2. The replay checks the archived source and summary hashes and stops if a historical value differs by more than 10⁻¹⁰. The commands write only the comparison outputs in this folder.
+
+The replay first ran on Julia 1.12.7 and was repeated on Julia 1.13.5 with OpenBLAS 0.3.30. Both runs verified all 96 historical values with a maximum absolute error of zero. Of the 19 output files, only the recorded Julia and BLAS versions in [settings.csv](replay/settings.csv) differ between the two runs. Every reported quantity is identical.
 
 ```sh
 julia --project=code --startup-file=no code/analysis/archive_audit/replay_consensus.jl

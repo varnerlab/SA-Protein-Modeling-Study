@@ -56,7 +56,7 @@ The 95% intervals use 10,000 paired family resamples within the six sampling cel
 
 The [driver](../../code/analysis/sequence_benchmark/evaluate.jl) uses the original Julia functions and hash-checked blocks from the archived scripts. It applies the existing settings to site-specific categorical data. Empirical column draws sample observed labels separately at each site. Both resampling controls select the same training rows. The driver writes comparison counts and fit summaries. No generated protein sequences are exported.
 
-Use the existing Julia project and local Pfam seed archive. This run used Julia 1.13.5 with single-threaded BLAS per fit, Python 3.12.13, NumPy 1.26.4, SciPy 1.13.1, Biopython 1.85 and Matplotlib 3.9.2. Run in a fresh scratch directory to avoid reusing earlier fits. The following commands rebuild the benchmark. The seed archive itself is excluded from version control.
+Use the pinned Julia project in [Manifest.toml](../../code/Manifest.toml) and the local Pfam seed archive. This run used Julia 1.13.5 with single-threaded BLAS per fit, Python 3.12.13, NumPy 1.26.4, SciPy 1.13.1, Biopython 1.85 and Matplotlib 3.9.2. Run in a fresh scratch directory to avoid reusing earlier fits. The following commands rebuild the benchmark. The seed archive itself is excluded from version control.
 
 ```sh
 work=$(mktemp -d)
