@@ -155,6 +155,32 @@ def alpha_carbons(path, label_chain, auth_chain):
     return [best[i][1] for i in sorted(best)], total[0], inventory_digest(data)
 
 
+def check_boundaries(pfam, decision, intervals, record):
+    """Require the interval boundaries to be the ones the inventory mapped.
+
+    The atom digest covers the chain's records, so it is unchanged by a wrong crop: shifting
+    an interval by one position still reads the same file, still passes every digest and
+    still returns the expected number of positions. The boundaries themselves are recorded in
+    the inventory's mappings, so they are compared here.
+    """
+    maps = sorted(record["maps"], key=lambda m: m["start"]["residue_number"])
+    check(len(maps) == len(intervals),
+          f"{pfam}: {len(maps)} mapped segments against {len(intervals)} interval rows")
+    for mapping, interval in zip(maps, intervals, strict=True):
+        check(mapping["struct_asym_id"] == decision["label_chain"],
+              f"{pfam}: a mapped segment lies on chain {mapping['struct_asym_id']}, "
+              f"not {decision['label_chain']}")
+        start = mapping["start"]["residue_number"]
+        end = mapping["end"]["residue_number"]
+        check((start, end) == (int(interval["label_start"]), int(interval["label_end"])),
+              f"{pfam} interval {interval['interval']}: boundaries "
+              f"{interval['label_start']}-{interval['label_end']} against {start}-{end} "
+              "in the inventory's mapping")
+        check(int(interval["span"]) == end - start + 1,
+              f"{pfam} interval {interval['interval']}: span {interval['span']} against "
+              f"{end - start + 1} positions between the boundaries")
+
+
 def resolved_digest(atoms):
     """Checksum the coordinates actually chosen.
 
@@ -211,6 +237,7 @@ def extract(pfam, cif, destination):
           f"{pfam}: the coordinate file does not match the one the inventory screened, "
           "so the deposition has changed since the reference was chosen")
 
+    check_boundaries(pfam, decision, intervals, record)
     print(f"{pfam}  {decision['pdb']} auth {decision['auth_chain']} label "
           f"{decision['label_chain']}  {len(atoms)} observed positions, "
           f"{total - len(atoms)} alternates resolved")

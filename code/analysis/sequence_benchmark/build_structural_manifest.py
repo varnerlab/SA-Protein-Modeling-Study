@@ -69,6 +69,12 @@ def roster(panels, only):
 def natural_arm(families, splits, writer, counts):
     """Emit every eligible held-out domain, whole, checked against its recorded digest.
 
+    The ledger drives this, not the FASTA. Iterating the FASTA meant a ledger row with no
+    FASTA record simply never appeared, so deleting a domain removed it from the comparison
+    without failing anything: dropping PF07814 seed row 32 left a manifest of 437 that passed
+    every check, and also removed the longest input. The expected identifiers are built from
+    the ledger first and the emitted set must equal them exactly.
+
     A domain that comes from the same accession as its family's reference is left out. The
     analysis plan asks for that, and reference_budget.py applies the same rule, because
     scoring a control against a structure solved from its own source compares a sequence with
@@ -76,12 +82,14 @@ def natural_arm(families, splits, writer, counts):
     sensitivity panel.
     """
     sequences = read_fasta(FASTA)
-    by_id = {}
-    for row in csv.DictReader(open(LEDGER)):
-        by_id[row["id"]] = row
-    for identifier, sequence in sorted(sequences.items()):
-        row = by_id.get(identifier)
-        check(row is not None, f"{identifier} is in the FASTA but not the ledger")
+    ledger = list(csv.DictReader(open(LEDGER)))
+    identifiers = [r["id"] for r in ledger]
+    check(len(identifiers) == len(set(identifiers)), "the ledger holds a duplicate identifier")
+    check(len(sequences) == len({k for k in sequences}),
+          "the intact release holds a duplicate identifier")
+
+    expected, rows = set(), []
+    for row in ledger:
         if row["pfam"] not in families or row["eligible"] != "1":
             continue
         if int(row["fold"]) not in splits:
@@ -90,26 +98,41 @@ def natural_arm(families, splits, writer, counts):
         if reference and row["source"] == reference:
             counts["natural_same_accession"] += 1
             continue
+        expected.add(row["id"])
+        rows.append(row)
+
+    missing = sorted(expected - set(sequences))
+    check(not missing,
+          f"{len(missing)} eligible domains are in the ledger but absent from the intact "
+          f"release, so the comparison would quietly lose them: {missing[:5]}")
+
+    emitted = set()
+    for row in sorted(rows, key=lambda r: r["id"]):
+        sequence = sequences[row["id"]]
 
         # The ledger's digest is what makes a shortened control detectable -
         digest = hashlib.sha256(sequence.encode()).hexdigest()
         check(digest == row["sha256"],
-              f"{identifier}: sequence does not match its recorded digest, so the intact "
+              f"{row['id']}: sequence does not match its recorded digest, so the intact "
               "release and this manifest disagree about the domain")
         check(len(sequence) == int(row["length"]),
-              f"{identifier}: {len(sequence)} residues against {row['length']} recorded")
+              f"{row['id']}: {len(sequence)} residues against {row['length']} recorded")
         check(all(c in LETTER for c in sequence),
-              f"{identifier}: a residue outside the 20 standard letters")
+              f"{row['id']}: a residue outside the 20 standard letters")
         writer.writerow({"record_id": f"{row['pfam']}|{row['fold']}|natural|{row['index']}",
                          "sequence": sequence,
+                         "expected_clean_sha256": digest,
                          "pfam": row["pfam"], "split": row["fold"], "arm": "natural",
                          "draw": "", "sa_chain": "", "chain_observation": "",
                          "seed_row": row["index"],
                          # fold.py writes its own "source" column, so the accession cannot
                          # travel under that name.
                          "seed_accession": row["source"],
-                         "ledger_id": identifier, "length": len(sequence)})
+                         "ledger_id": row["id"], "length": len(sequence)})
+        emitted.add(row["id"])
         counts["natural"] += 1
+    check(emitted == expected,
+          f"emitted {len(emitted)} natural controls against {len(expected)} expected")
 
 
 def generated_arms(derived, families, splits, allocation, writer, counts):
@@ -117,6 +140,7 @@ def generated_arms(derived, families, splits, allocation, writer, counts):
     keep_sa = set(sa_draws(allocation))
     keep_consensus = set(range(1, len(keep_sa) + 1))
     seen = collections.defaultdict(int)
+    chosen = collections.defaultdict(set)
     with open(derived) as handle:
         for row in csv.DictReader(handle):
             if row["pfam"] not in families or int(row["fold"]) not in splits:
@@ -133,29 +157,62 @@ def generated_arms(derived, families, splits, allocation, writer, counts):
                 arm, chain, observation = "consensus", "", ""
             else:
                 continue
+            # The derived row carries four facts about one draw, and nothing so far has
+            # required them to agree. Setting a chain to 30 on draw 1, or shortening the
+            # sequence while leaving aligned and length untouched, passed every earlier check
+            # and would have folded a sequence filed under the wrong chain.
+            where = f"{row['pfam']} split {row['fold']} {row['method']} draw {draw}"
             check(row["sequence"] and all(c in LETTER for c in row["sequence"]),
-                  f"{row['pfam']} {row['method']} draw {draw}: unusable sequence")
+                  f"{where}: unusable sequence")
+            check(row["sequence"] == row["aligned"].replace("-", ""),
+                  f"{where}: the sequence is not the aligned draw without its gaps")
+            check(int(row["length"]) == len(row["sequence"]),
+                  f"{where}: recorded length {row['length']} against "
+                  f"{len(row['sequence'])} residues")
+            if arm == "sa":
+                check(int(chain) == (draw - 1) // SAMPLES_PER_CHAIN + 1,
+                      f"{where}: chain {chain} does not follow from the draw index")
+                check(observation == (draw - 1) % SAMPLES_PER_CHAIN + 1,
+                      f"{where}: observation {observation} does not follow from the draw")
+            else:
+                check(chain == "" and observation == "",
+                      f"{where}: a chain number on an arm that runs no chains")
             writer.writerow({"record_id": f"{row['pfam']}|{row['fold']}|{arm}|{draw}",
                              "sequence": row["sequence"],
+                             "expected_clean_sha256":
+                                 hashlib.sha256(row["sequence"].encode()).hexdigest(),
                              "pfam": row["pfam"], "split": row["fold"], "arm": arm,
                              "draw": draw, "sa_chain": chain,
                              "chain_observation": observation,
                              "seed_row": "", "seed_accession": "", "ledger_id": "",
                              "length": len(row["sequence"])})
             seen[(row["pfam"], row["fold"], arm)] += 1
+            chosen[(row["pfam"], row["fold"], arm)].add(draw)
             counts[arm] += 1
     expected = len(keep_sa)
     for key, number in sorted(seen.items()):
         check(number == expected,
               f"{key[0]} split {key[1]} {key[2]}: {number} draws, expected {expected}")
+
+    # Every family and split must contribute both arms, so a family missing from the derived
+    # file is an error rather than a quietly smaller manifest.
+    wanted = {(pfam, str(split), arm) for pfam in families for split in splits
+              for arm in ("sa", "consensus")}
+    check(set(seen) == wanted,
+          f"missing from the derived file: {sorted(wanted - set(seen))[:5]}")
+    for key, indices in sorted(chosen.items()):
+        want = keep_sa if key[2] == "sa" else keep_consensus
+        check(indices == want,
+              f"{key[0]} split {key[1]} {key[2]}: the selected draws are not the allocation")
     return expected
 
 
 def build(derived, destination, panels, only, splits, allocation):
     families = roster(panels, only)
     counts = collections.Counter()
-    columns = ["record_id", "sequence", "pfam", "split", "arm", "draw", "sa_chain",
-               "chain_observation", "seed_row", "seed_accession", "ledger_id", "length"]
+    columns = ["record_id", "sequence", "expected_clean_sha256", "pfam", "split", "arm",
+               "draw", "sa_chain", "chain_observation", "seed_row", "seed_accession",
+               "ledger_id", "length"]
     temporary = str(destination) + ".partial"
     with open(temporary, "w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns)

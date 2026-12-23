@@ -92,9 +92,15 @@ checked against the archive rather than trusted. Every fit output was compared:
 | Missing | 0 |
 
 That covers the `.counts`, `.scores` and `.fit` file of all 675 fits, which is 135 families
-across five folds. Because the scores reproduce exactly, the draws that produced them are the
-same draws, so the 607,500 recovered draws are the ones the benchmark scored rather than a
-fresh sample from the same procedure.
+across five folds.
+
+Reproducing the scores is necessary but not sufficient. Scores and pair counts are summaries,
+and distinct sets of draws can in principle produce the same ones, so this check alone cannot
+establish that the recovered draws are the scored draws. Three further checks do. Every one
+of the 101,250 resample draws reverses to an exact row of its source alignment. All 69,000
+main-panel attention and consensus draws match a direct replay of the sampler in the
+anonymous alphabet. Each dump carries the digest `evaluate.jl` wrote beside it, so a dump
+belonging to another fold cannot stand in for it.
 
 This check cannot detect the relabeling, which is why the resample control is needed
 alongside it. Permuting labels consistently within a column leaves every pair count and every

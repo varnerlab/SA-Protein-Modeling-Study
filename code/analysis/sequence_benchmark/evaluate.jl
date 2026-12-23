@@ -128,18 +128,24 @@ end
 # This runs after every computation in evaluate_fold and consumes no random numbers, so the
 # scoring path is unchanged whether or not it is enabled.
 function write_sequences(file, fold, cols, methods, controls)
-    open(file * ".sequences", "w") do io
-        write(io, "fold,method,draw,width,sequence\n")
-        for (method, labels) in zip(methods, controls)
-            for i in axes(labels, 2)
+    io = IOBuffer()
+    write(io, "fold,method,draw,width,sequence\n")
+    for (method, labels) in zip(methods, controls)
+        for i in axes(labels, 2)
 
-                # Zero marks a position the historical decoder left without support, which
-                # the structural pipeline then strips as a gap.
-                letters = [c == 0 ? '-' : AA_ALPHABET[c] for c in labels[:,i]]
-                write(io, "$fold,$method,$i,$(length(cols)),", String(letters), "\n")
-            end
+            # Zero marks a position the historical decoder left without support, which
+            # the structural pipeline then strips as a gap.
+            letters = [c == 0 ? '-' : AA_ALPHABET[c] for c in labels[:,i]]
+            write(io, "$fold,$method,$i,$(length(cols)),", String(letters), "\n")
         end
     end
+    body = take!(io)
+    write(file * ".sequences", body)
+
+    # Record the digest beside the dump. The draws of one fold reverse and pass the resample
+    # control just as well after another fold's draws have been substituted for them, so the
+    # dump needs to be tied to the run that produced it.
+    write(file * ".sequences.sha256", bytes2hex(sha256(body)))
 end
 
 

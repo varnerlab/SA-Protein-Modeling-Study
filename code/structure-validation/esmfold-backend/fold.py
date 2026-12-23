@@ -107,17 +107,26 @@ def preflight(rows, manifest_path):
     """
     prepared, problems = [], []
     expects_digest = "expected_clean_sha256" in rows[0]
+    verified = 0
     for row in rows:
         clean, removed = clean_sequence(row["sequence"])
         digest = sha256_text(clean) if clean else ""
         if not clean:
             problems.append(f"{row['record_id']}: empty after cleaning")
-        elif expects_digest and row["expected_clean_sha256"]:
-            if digest != row["expected_clean_sha256"]:
+        elif expects_digest:
+            # An empty value used to skip the comparison while the summary still reported
+            # the digests as verified, so a manifest could be checked against nothing and
+            # look checked. A column that is present must be populated on every row.
+            if not row["expected_clean_sha256"]:
+                problems.append(f"{row['record_id']}: no expected digest, in a manifest "
+                                "that carries the column")
+            elif digest != row["expected_clean_sha256"]:
                 problems.append(
                     f"{row['record_id']}: cleaned digest {digest[:12]} does not match the "
                     f"manifest's {row['expected_clean_sha256'][:12]}"
                 )
+            else:
+                verified += 1
         prepared.append({"row": row, "clean": clean, "removed": removed, "digest": digest})
 
     removals = {p["row"]["record_id"]: p["removed"] for p in prepared if p["removed"]}
@@ -138,7 +147,8 @@ def preflight(rows, manifest_path):
         f"preflight: {len(prepared)} rows, {distinct} distinct cleaned sequences, "
         f"lengths {min(len(p['clean']) for p in prepared)}-"
         f"{max(len(p['clean']) for p in prepared)}, "
-        f"digests verified: {'yes' if expects_digest else 'no column'}",
+        f"digests verified: {verified if expects_digest else 'no column'}"
+        f"{' of ' + str(len(prepared)) if expects_digest else ''}",
         flush=True,
     )
     return prepared

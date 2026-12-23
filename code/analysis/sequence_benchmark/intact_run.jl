@@ -2,7 +2,7 @@
 using SHA # verify the Julia source and the anonymous input files
 const DRIVER = joinpath(@__DIR__, "evaluate.jl")
 const ARCHIVE = read(DRIVER, String)
-@assert bytes2hex(sha256(ARCHIVE)) == "de7e2966c3a43aac9859d861eeceddfb0d1fc6a95770d15d19166da0e0d84d9f"
+@assert bytes2hex(sha256(ARCHIVE)) == "d592ec44b1e938ddbafc048f56d6234816a9178e6d1e2bd7424586bc8fde9aaf"
 
 # Keep every training row and all columns with a training observation -
 const BEFORE = first(split(ARCHIVE, "    cols = findall("; limit=2))

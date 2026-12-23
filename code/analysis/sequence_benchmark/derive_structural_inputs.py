@@ -18,6 +18,7 @@ that way before anything is written, and the run fails if one does not.
 import argparse
 import collections
 import csv
+import hashlib
 import os
 import random
 from pathlib import Path
@@ -32,6 +33,17 @@ METHODS = ("SA", "consensus_noise", "convex", "reconstructed", "resample", "inde
 DRAWS_PER_FOLD = 150
 SAMPLES_PER_CHAIN = 5
 FOLDS = 5
+
+# The inputs evaluate.jl pins before it fits. Reversing a draw proves nothing about which
+# cohort or partition produced it, so the same digests are required here.
+LOCKED = {"coded_inputs.csv":
+          "e9737bc2a1f307cdb7228601b4b6b628ab807a64b2cceb52b97842351f76ed54",
+          "partitions.csv":
+          "6c834ced45a364f389c7c4b96c31086d117103f76e94b6945ca6f87d9ab7403b"}
+
+
+def digest_file(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
 
 
 def inverse_permutations(pfam, sequences):
@@ -55,11 +67,22 @@ def source_alignment(pfam, scope):
     raise SystemExit(f"{pfam}: no alignment found")
 
 
-def read_fit(path):
-    """Read the retained columns and training rows, which evaluate.jl records per fold."""
+def read_fit(path, fold):
+    """Read the retained columns and training rows, checking the fit is the one expected.
+
+    The fit records which fold it came from and how wide it is, and nothing used to compare
+    those against the fold being derived, so a fit relabelled from one fold to another passed
+    unnoticed.
+    """
     row = next(iter(csv.DictReader(open(path))))
-    return ([int(c) for c in row["columns"].split()],
-            [int(k) for k in row["kept"].split()])
+    columns = [int(c) for c in row["columns"].split()]
+    kept = [int(k) for k in row["kept"].split()]
+    check(int(row["fold"]) == fold,
+          f"{path}: records fold {row['fold']} while deriving fold {fold}")
+    check(int(row["width"]) == len(columns),
+          f"{path}: records width {row['width']} against {len(columns)} retained columns")
+    check(len(kept) == len(set(kept)), f"{path}: a training row appears twice")
+    return columns, kept
 
 
 def restore(sequence, columns, inverse):
@@ -135,7 +158,11 @@ def verify(draws, columns, kept, inverse, rows, pfam, fold):
 
 
 def derive(folder, destination, only):
+    for name, expected in LOCKED.items():
+        check(digest_file(OUT / name) == expected,
+              f"{name} is not the file the fits were produced from")
     scope = {r["pfam"]: r for r in read(OUT / "cohort.csv")}
+    check(scope, "the cohort is empty")
     wanted = sorted(only) if only else sorted(scope)
     for pfam in wanted:
         check(pfam in scope, f"{pfam} is not in the cohort")
@@ -154,7 +181,17 @@ def derive(folder, destination, only):
             check(dump.exists(),
                   f"{pfam} fold {fold}: no .sequences file. Re-run evaluate.jl for this "
                   "family with SEQUENCE_DUMP set, after removing its .fit files")
-            columns, kept = read_fit(stem.with_suffix(".fit"))
+            columns, kept = read_fit(stem.with_suffix(".fit"), fold)
+
+            # Tie the dump to the run that wrote it. One fold's draws reverse and pass the
+            # resample control just as well when substituted for another's.
+            recorded = Path(str(dump) + ".sha256")
+            check(recorded.exists(),
+                  f"{pfam} fold {fold}: the dump carries no digest. Re-run evaluate.jl for "
+                  "this family with SEQUENCE_DUMP set, after removing its .fit files")
+            check(digest_file(dump) == recorded.read_text().strip(),
+                  f"{pfam} fold {fold}: the dump does not match the digest written beside "
+                  "it, so it is not the dump that run produced")
             draws = list(csv.DictReader(open(dump)))
             check_complete(draws, columns, pfam, fold)
             verified += verify(draws, columns, kept, inverse, rows, pfam, fold)
@@ -178,10 +215,10 @@ def derive(folder, destination, only):
         writer.writerow(["pfam", "fold", "method", "draw", "chain",
                          "aligned", "sequence", "length"])
         writer.writerows(rows_out)
-    os.replace(temporary, destination)
     expected = len(wanted) * FOLDS * len(METHODS) * DRAWS_PER_FOLD
     check(len(rows_out) == expected,
           f"wrote {len(rows_out)} sequences, expected {expected}")
+    os.replace(temporary, destination)
     print(f"\nwrote {len(rows_out)} sequences to {destination}")
     print(f"verified {verified} resample draws against the source alignments")
     print(f"covered {len(wanted)} families, {FOLDS} folds, {len(METHODS)} methods, "
