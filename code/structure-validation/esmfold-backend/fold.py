@@ -321,6 +321,12 @@ def main():
     )
     parser.add_argument("--limit", type=int, default=None, help="fold only the first N rows")
     parser.add_argument("--threads", type=int, default=None, help="torch intra-op threads")
+    parser.add_argument(
+        "--blind", action="store_true",
+        help="keep confidence out of the progress log. The analysis plan asks that the "
+             "allocation be chosen on deadline and throughput alone, and a record id names "
+             "its arm, so printing confidence beside it would show the method ranking "
+             "before that choice is frozen. Every value is still written to observations.csv.")
     args = parser.parse_args()
 
     manifest_sha256 = sha256_file(args.manifest)
@@ -467,10 +473,11 @@ def main():
             record[key] = info[key]
         folded[sequence_digest] = record
         observations.append(record)
+        confidence = ("pLDDT(CA)=withheld" if args.blind
+                      else f"pLDDT(CA)={info['mean_plddt_ca_points']:.2f}")
         print(
             f"[{index}/{len(prepared)}] {record['record_id']} L={len(clean)} "
-            f"pLDDT(CA)={info['mean_plddt_ca_points']:.2f} "
-            f"{source} {elapsed:.1f}s",
+            f"{confidence} {source} {elapsed:.1f}s",
             flush=True,
         )
 

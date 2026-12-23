@@ -1,7 +1,7 @@
 # Load the benchmark definitions without starting its full set of fits -
 using SHA # verify the driver before loading its numerical functions
 const SOURCE = read(joinpath(@__DIR__, "evaluate.jl"), String)
-@assert bytes2hex(sha256(SOURCE)) == "f707427e32fcb5ce2d8a050969a266e9454eb46a44e03cae52944d32d4c77357"
+@assert bytes2hex(sha256(SOURCE)) == "de7e2966c3a43aac9859d861eeceddfb0d1fc6a95770d15d19166da0e0d84d9f"
 const BOUNDARY = first(findfirst("# The optional family count", SOURCE))
 Base.include_string(@__MODULE__, SOURCE[1:prevind(SOURCE, BOUNDARY)], joinpath(@__DIR__, "evaluate.jl"))
 

@@ -16,15 +16,22 @@ that way before anything is written, and the run fails if one does not.
 """
 
 import argparse
+import collections
 import csv
+import os
 import random
-import sys
 from pathlib import Path
 
 from census import LETTER, OUT, check, families, parse, read
 
-GAPS = ".-~"
 SEED = "site-labels-v1|"
+
+# The shape evaluate.jl produces. METHODS is its own METHODS tuple in the same order, and the
+# counts follow run_pfam_families.jl: 30 chains of 5 retained samples over 5 partitions.
+METHODS = ("SA", "consensus_noise", "convex", "reconstructed", "resample", "independent")
+DRAWS_PER_FOLD = 150
+SAMPLES_PER_CHAIN = 5
+FOLDS = 5
 
 
 def inverse_permutations(pfam, sequences):
@@ -80,11 +87,45 @@ def normalise(sequence):
     return "".join(c if c in LETTER else "-" for c in sequence)
 
 
+def check_complete(draws, columns, pfam, fold):
+    """Require a whole dump, because a partial one still reverses and still looks right.
+
+    evaluate.jl skips a fold whose `.fit` already exists, so an interrupted run can leave a
+    `.fit` with no `.sequences` beside it, and a dump truncated mid-write is still readable.
+    Neither shows up in the reversal or in the resample control, so the shape of the dump is
+    checked here instead of assumed.
+    """
+    check(len(draws) == len(METHODS) * DRAWS_PER_FOLD,
+          f"{pfam} fold {fold}: {len(draws)} draws, expected "
+          f"{len(METHODS) * DRAWS_PER_FOLD}")
+    seen = collections.defaultdict(set)
+    for draw in draws:
+        check(int(draw["fold"]) == fold,
+              f"{pfam} fold {fold}: a row declares fold {draw['fold']}")
+        check(int(draw["width"]) == len(columns),
+              f"{pfam} fold {fold}: a row declares width {draw['width']}, "
+              f"but the fit retained {len(columns)} columns")
+        check(len(draw["sequence"]) == len(columns),
+              f"{pfam} fold {fold}: a {len(draw['sequence'])} character draw "
+              f"in {len(columns)} retained columns")
+        index = int(draw["draw"])
+        check(index not in seen[draw["method"]],
+              f"{pfam} fold {fold}: {draw['method']} draw {index} appears twice")
+        seen[draw["method"]].add(index)
+    check(set(seen) == set(METHODS),
+          f"{pfam} fold {fold}: methods {sorted(seen)}, expected {sorted(METHODS)}")
+    for method, indices in seen.items():
+        check(indices == set(range(1, DRAWS_PER_FOLD + 1)),
+              f"{pfam} fold {fold}: {method} is missing draws")
+
+
 def verify(draws, columns, kept, inverse, rows, pfam, fold):
     """Require that the resample control returns exact rows of the source alignment."""
     training = {normalise("".join(rows[i - 1][j - 1] for j in columns)) for i in kept}
     control = [d for d in draws if d["method"] == "resample"]
-    check(len(control) > 0, f"{pfam} fold {fold}: no resample control to verify against")
+    check(len(control) == DRAWS_PER_FOLD,
+          f"{pfam} fold {fold}: {len(control)} resample draws to verify against, "
+          f"expected {DRAWS_PER_FOLD}")
     for draw in control:
         restored = restore(draw["sequence"], columns, inverse)
         check(restored in training,
@@ -96,36 +137,55 @@ def verify(draws, columns, kept, inverse, rows, pfam, fold):
 def derive(folder, destination, only):
     scope = {r["pfam"]: r for r in read(OUT / "cohort.csv")}
     wanted = sorted(only) if only else sorted(scope)
+    for pfam in wanted:
+        check(pfam in scope, f"{pfam} is not in the cohort")
     fits = Path(folder) / "fits"
-    written = verified = 0
-    with open(destination, "w", newline="") as handle:
+    rows_out = []
+    verified = 0
+    for pfam in wanted:
+        rows = source_alignment(pfam, scope)
+        inverse = inverse_permutations(pfam, rows)
+        for fold in range(1, FOLDS + 1):
+            stem = fits / f"{pfam}-{fold}"
+            dump = stem.with_suffix(".sequences")
+
+            # A missing dump is a failed recovery, not a family to pass over. evaluate.jl
+            # skips a fold whose .fit exists, so this is how an interrupted run presents.
+            check(dump.exists(),
+                  f"{pfam} fold {fold}: no .sequences file. Re-run evaluate.jl for this "
+                  "family with SEQUENCE_DUMP set, after removing its .fit files")
+            columns, kept = read_fit(stem.with_suffix(".fit"))
+            draws = list(csv.DictReader(open(dump)))
+            check_complete(draws, columns, pfam, fold)
+            verified += verify(draws, columns, kept, inverse, rows, pfam, fold)
+            for draw in draws:
+                aligned = restore(draw["sequence"], columns, inverse)
+                sequence = aligned.replace("-", "")
+
+                # Only stochastic attention runs chains. The other methods draw independently,
+                # so a chain number for them would invent structure the sampler never had.
+                chain = ""
+                if draw["method"] == "SA":
+                    chain = (int(draw["draw"]) - 1) // SAMPLES_PER_CHAIN + 1
+                rows_out.append([pfam, fold, draw["method"], draw["draw"], chain,
+                                 aligned, sequence, len(sequence)])
+        print(f"  {pfam}", flush=True)
+
+    # Publish only once every family has passed, so a failure leaves no usable partial file -
+    temporary = str(destination) + ".partial"
+    with open(temporary, "w", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(["pfam", "fold", "method", "draw", "chain",
                          "aligned", "sequence", "length"])
-        for pfam in wanted:
-            rows = source_alignment(pfam, scope)
-            inverse = inverse_permutations(pfam, rows)
-            for fold in range(1, 6):
-                stem = fits / f"{pfam}-{fold}"
-                dump = stem.with_suffix(".sequences")
-                if not dump.exists():
-                    continue
-                columns, kept = read_fit(stem.with_suffix(".fit"))
-                draws = list(csv.DictReader(open(dump)))
-                verified += verify(draws, columns, kept, inverse, rows, pfam, fold)
-                for draw in draws:
-                    aligned = restore(draw["sequence"], columns, inverse)
-                    sequence = aligned.replace("-", "")
-
-                    # Five samples are kept from each chain, in chain order, so the chain a
-                    # draw came from follows from its position.
-                    chain = (int(draw["draw"]) - 1) // 5 + 1
-                    writer.writerow([pfam, fold, draw["method"], draw["draw"], chain,
-                                     aligned, sequence, len(sequence)])
-                    written += 1
-            print(f"  {pfam}", flush=True)
-    print(f"\nwrote {written} sequences to {destination}")
+        writer.writerows(rows_out)
+    os.replace(temporary, destination)
+    expected = len(wanted) * FOLDS * len(METHODS) * DRAWS_PER_FOLD
+    check(len(rows_out) == expected,
+          f"wrote {len(rows_out)} sequences, expected {expected}")
+    print(f"\nwrote {len(rows_out)} sequences to {destination}")
     print(f"verified {verified} resample draws against the source alignments")
+    print(f"covered {len(wanted)} families, {FOLDS} folds, {len(METHODS)} methods, "
+          f"{DRAWS_PER_FOLD} draws each")
 
 
 if __name__ == "__main__":
