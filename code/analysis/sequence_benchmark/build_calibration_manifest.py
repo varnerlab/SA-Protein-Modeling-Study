@@ -16,7 +16,7 @@ Observations are emitted in randomised blocks, one from each band per block, so 
 over the run cannot be mistaken for a length effect: if the machine slows under other load,
 it slows across all five bands within a block rather than across one band at the end.
 
-The seed is recorded in the output so the draw can be reproduced.
+The seed is written into every row of the output so the draw can be reproduced.
 """
 
 import argparse
@@ -25,8 +25,10 @@ import hashlib
 import random
 import sys
 
-# The gap the pilot left, split so that each band carries a comparable share of the
-# projected cost rather than a comparable width.
+# The gap the pilot left. The bands are not equal in workload and should not be read as a
+# general timing law: the panel holds 1,395 pending predictions in 220-259 residues and 46 in
+# 300-333, so the top band corrects under two hours while its neighbour corrects thirty-four.
+# They exist to give the gap measured coverage, not to weight it.
 BANDS = ((156, 179), (180, 219), (220, 259), (260, 299), (300, 333))
 PER_BAND = 4
 SEED = "calibration-2026-12-24"
@@ -119,7 +121,9 @@ def main():
     parser.add_argument("destination", help="calibration manifest to write")
     parser.add_argument("--folded", action="append", default=[],
                         help="observations.csv of a completed run, whose sequences are "
-                             "already cached and must not be re-timed")
+                             "already cached and must not be re-timed. For the pilot this "
+                             "excludes nothing, since the pilot holds no observation in the "
+                             "gap: the same manifest is produced with or without it")
     parser.add_argument("--seed", default=SEED)
     args = parser.parse_args()
 
@@ -129,14 +133,17 @@ def main():
     chosen = draw(panel, exclude, args.seed)
     ordered = blocks(chosen, args.seed)
 
-    fields = list(panel[0]) + ["calibration_block", "calibration_band"]
+    # The seed belongs in the file, not only on the terminal: a manifest that cannot say
+    # which draw produced it cannot be checked against a rerun.
+    fields = list(panel[0]) + ["calibration_block", "calibration_band", "calibration_seed"]
     with open(args.destination, "w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
         for block, row in ordered:
             b = band_of(int(row["length"]))
             writer.writerow({**row, "calibration_block": block,
-                             "calibration_band": f"{b[0]}-{b[1]}"})
+                             "calibration_band": f"{b[0]}-{b[1]}",
+                             "calibration_seed": args.seed})
 
     digest = hashlib.sha256(open(args.destination, "rb").read()).hexdigest()
     print(f"wrote {len(ordered)} observations to {args.destination}")
