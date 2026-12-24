@@ -76,6 +76,22 @@ def write_atomic(path, write_body):
     os.replace(temporary, path)
 
 
+def peak_rss_bytes():
+    """Peak resident memory of this process, or None where it cannot be read.
+
+    Provenance is written before the first prediction, so it cannot carry this. A review of
+    the pilot had to replay a prediction to find the peak, which was 27.4 GiB, because the
+    run itself recorded nothing. Recording it lets a later run be sized without replaying.
+    """
+    try:
+        import resource
+    except ImportError:
+        return None
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # Linux reports kibibytes, macOS and the BSDs report bytes.
+    return int(peak if sys.platform == "darwin" else peak * 1024)
+
+
 def read_manifest(text, path, limit=None):
     """Parse the manifest text and check the invariants a folding run depends on.
 
@@ -425,6 +441,7 @@ def main():
                 "manifest_sha256": manifest_sha256,
                 "requested_rows": len(rows),
                 "limit": args.limit,
+                "blind": bool(args.blind),
                 "plddt_units": PLDDT_UNITS,
                 "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             },
@@ -567,6 +584,7 @@ def main():
                     "config_digest": digest,
                     "manifest_sha256": manifest_sha256,
                     "observations": len(observations),
+                    "peak_rss_bytes": peak_rss_bytes(),
                     "finished_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 },
                 indent=2,
