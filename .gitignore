@@ -58,3 +58,9 @@ __pycache__/
 # si-appendix-clean.pdf from the same sources as the marked build, so they are not tracked.
 pnas/main-clean.*
 pnas/si-appendix-clean.*
+
+# Large derivation artifacts. Their digests are committed in
+# reviews/sequence-benchmark/structure-inventory/review/derivation-chain.md and
+# reviews/sequence-benchmark/structure-inventory/review/fits_manifest.csv, but the bytes are
+# too large for this repository, which otherwise holds no file above four megabytes.
+artifacts/
