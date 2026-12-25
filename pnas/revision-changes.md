@@ -54,6 +54,12 @@ the implementation's order of operations. No result, table or figure changes, be
 them ever used the ceiling.
 
 **Note for the expanded benchmark.** Julia's `round` breaks ties to even, so a family whose
-$2\beta^*$ landed exactly on a half-integer would round down. No family in the published eight
-is within a rounding boundary of that case, but the 120-family run should confirm it for the
-new families rather than assume it.
+$2\beta^*$ landed exactly on a half-integer would round to the nearer even integer. That is
+upward from 5.5 to 6 but downward from 6.5 to 6, so the direction depends on which integers the
+value sits between and cannot be stated as a single rule. No family in the published eight is
+within a rounding boundary of that case.
+
+The expanded run was checked rather than assumed. Across all 675 fold records of the
+120-family run, no value of $\max(2\beta^*, 5)$ lands on a tie boundary, and the closest any
+comes is 0.031 away, in PF00686 fold 1, where $2\beta^*$ is 6.4687 and rounds to 6. The tie
+rule therefore never applies to any reported temperature.
