@@ -18,7 +18,7 @@ from integrity_check import OLD, REPORT, fingerprint, require_intact
 
 BASE = OUT/"intact"
 DATA = BASE/"data"
-AUDIT = "e12995f7040210e8782d99f7f0e0a22c68930bcf9cc5219b634b3031183a990c"
+AUDIT = "eb5d7e04e48dba9f1c9a8ab0a462fa617f3f09e5dcc97a2e3ffbb74d6f2df47e"
 PLAN = "25f3ace7c794a06c1d7b5814cf5f9e191d313c74b253b67f938aaf83dee7ab90"
 
 
