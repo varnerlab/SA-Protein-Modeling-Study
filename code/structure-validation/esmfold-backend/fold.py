@@ -25,12 +25,14 @@ sequence before anything is folded. Other columns are copied into the observatio
 """
 
 import argparse
+import collections
 import csv
 import hashlib
 import io
 import json
 import os
 import platform
+import shutil
 import sys
 import time
 
@@ -59,6 +61,8 @@ OBSERVATION_FIELDS = [
     "mean_plddt_ca_points",
     "min_plddt_ca_points",
     "max_plddt_ca_points",
+    "min_ca_step_angstrom",
+    "max_ca_step_angstrom",
     "source",
     "inference_seconds",
     "cache_quarantined",
@@ -69,7 +73,9 @@ OBSERVATION_FIELDS = [
 def write_atomic(path, write_body):
     """Write a file through a temporary name so a crash cannot publish a partial file."""
     temporary = path + ".partial"
-    with open(temporary, "w", newline="") as handle:
+    # The encoding is explicit because the cache digest is taken over the bytes that were
+    # validated in memory, and those bytes must be the ones this writes.
+    with open(temporary, "w", newline="", encoding="utf-8") as handle:
         write_body(handle)
         handle.flush()
         os.fsync(handle.fileno())
@@ -90,6 +96,178 @@ def peak_rss_bytes():
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     # Linux reports kibibytes, macOS and the BSDs report bytes.
     return int(peak if sys.platform == "darwin" else peak * 1024)
+
+
+JOURNAL_VERSION = 1
+
+# A record may be attempted twice in all: the first attempt and the one technical retry the
+# analysis plan allows. The budget is counted from the journal, so it holds across restarts
+# rather than resetting every time the backend is started again.
+MAX_ATTEMPTS = 2
+
+
+def recorded_path(path, repo_root):
+    """Describe a path relative to the repository, or absolutely when it lies outside it.
+
+    os.path.relpath answers for any pair of paths, so an output directory outside the
+    repository was recorded as a chain of parent steps that is accurate and useless. A path
+    that is not inside the repository is recorded as what it is.
+    """
+    absolute = os.path.abspath(path)
+    prefix = os.path.join(os.path.abspath(repo_root), "")
+    return os.path.relpath(absolute, repo_root) if absolute.startswith(prefix) else absolute
+
+
+def journal_path(outdir, manifest_sha256):
+    """One journal per frozen manifest, shared by every run against it.
+
+    The journal is keyed by the manifest rather than by the run because its purpose is to
+    survive the run. Two invocations against the same frozen input set are two parts of one
+    effort, and the attempt history has to be continuous across them.
+    """
+    return os.path.join(outdir, f"journal_{manifest_sha256[:16]}.jsonl")
+
+
+def append_journal(path, entry):
+    """Add one record to the journal and put it on the disk before returning.
+
+    Observations were held in memory and written once at the end. A run interrupted at hour
+    one hundred published nothing, so every failure, every quarantine and every measured
+    inference time was lost even though the folded structures survived in the cache. Each
+    record is now flushed and fsynced as it is resolved, which costs a few milliseconds
+    against a prediction that costs tens of seconds.
+    """
+    line = json.dumps(entry, sort_keys=True, separators=(",", ":"))
+    with open(path, "a", encoding="utf-8") as handle:
+        handle.write(line + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+
+
+def repair_journal(path):
+    """Make the journal end on a record boundary before anything appends to it.
+
+    A kill inside the final write leaves a partial line with no newline. Reading past it is
+    not enough: the next append lands on the same line and fuses the torn record to the new
+    one, which destroys both. The fused line then reads as a truncated final line, so the
+    newly appended record is discarded without an error, and once a further record follows it
+    the journal refuses to load at all. One interruption would therefore cost the record being
+    written, the next record silently, and then every restart.
+
+    The torn bytes are removed here instead. If the trailing fragment is in fact a complete
+    record that lost only its newline, it is kept and the newline restored, because a record
+    that reached the disk is a record.
+    """
+    # os.fspath so a caller may pass a Path: the repair writes a sibling file whose name is
+    # built by concatenation, and a Path would raise there instead.
+    path = os.fspath(path)
+    if not os.path.exists(path):
+        return
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    if not raw or raw.endswith(b"\n"):
+        return
+    cut = raw.rfind(b"\n") + 1
+    intact, fragment = raw[:cut], raw[cut:]
+    try:
+        entry = json.loads(fragment.decode("utf-8"))
+        complete = isinstance(entry, dict) and "record_id" in entry and "status" in entry
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        complete = False
+    # Writing in place would truncate the file at the open and leave nothing on the disk until
+    # the write returned. A kill in that window destroyed every record the journal already
+    # held, and the empty file then loaded without complaint. The repair goes to a new file
+    # which replaces the old one atomically, so an interruption leaves the original intact.
+    repaired = path + ".repair"
+    with open(repaired, "wb") as handle:
+        handle.write(intact + (fragment + b"\n" if complete else b""))
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(repaired, path)
+    # The rename itself has to reach the disk, or a power loss could leave the directory
+    # entry pointing at neither file.
+    folder = os.open(os.path.dirname(path) or ".", os.O_RDONLY)
+    try:
+        os.fsync(folder)
+    finally:
+        os.close(folder)
+    if complete:
+        print(f"note: the journal's final record had no newline; it is complete and was kept, "
+              f"and the newline restored ({path})", flush=True)
+    else:
+        print(f"note: discarded {len(fragment)} torn bytes from the end of {path}, which an "
+              f"interruption left mid-write. No complete record was lost.", flush=True)
+
+
+def load_journal(path):
+    """Return every journalled attempt, grouped by record id, oldest first."""
+    path = os.fspath(path)
+    history = collections.defaultdict(list)
+    if not os.path.exists(path):
+        return history
+    repair_journal(path)
+    with open(path, encoding="utf-8") as handle:
+        lines = handle.read().split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    for number, line in enumerate(lines, start=1):
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError as error:
+            # The journal was repaired above, so it now ends on a record boundary and every
+            # line should parse. One that does not means the file was edited or corrupted,
+            # which the attempt history cannot survive silently.
+            raise SystemExit(
+                f"journal {path} line {number} of {len(lines)} is not valid JSON ({error}). "
+                "The journal ends on a record boundary, so a line that does not parse means "
+                "it has been altered and its attempt history cannot be trusted."
+            )
+        if entry.get("journal_version") != JOURNAL_VERSION:
+            raise SystemExit(
+                f"journal {path} line {number} was written by journal version "
+                f"{entry.get('journal_version')!r}, not {JOURNAL_VERSION}"
+            )
+        history[entry["record_id"]].append(entry)
+    return history
+
+
+def seed_cache(cache_dir, digest, sources):
+    """Hard-link prior predictions of the same backend identity into this run's cache.
+
+    The cache lives under the output directory, so a fresh production directory starts empty
+    and would refold everything already measured. Linking is refused unless the source
+    directory is named for the same configuration digest, because a prediction made under a
+    different backend is a different prediction regardless of its sequence.
+    """
+    linked = skipped = 0
+    expected = f"esmfold_v1_{digest}"
+    for source in sources:
+        name = os.path.basename(os.path.normpath(source))
+        if name != expected:
+            raise SystemExit(
+                f"--seed-cache {source} is named {name}, not {expected}. A cache written "
+                f"under a different backend configuration cannot seed this run."
+            )
+        if not os.path.isdir(source):
+            raise SystemExit(f"--seed-cache {source} is not a directory")
+        for entry in sorted(os.listdir(source)):
+            if not entry.endswith(".pdb"):
+                continue
+            target = os.path.join(cache_dir, entry)
+            if os.path.exists(target):
+                skipped += 1
+                continue
+            try:
+                os.link(os.path.join(source, entry), target)
+            except OSError:
+                shutil.copyfile(os.path.join(source, entry), target)
+            linked += 1
+    if sources:
+        print(f"seeded cache with {linked} prior predictions "
+              f"({skipped} already present)", flush=True)
+    return linked
 
 
 def read_manifest(text, path, limit=None):
@@ -113,11 +291,12 @@ def read_manifest(text, path, limit=None):
         raise SystemExit(
             f"manifest {path} repeats {len(repeated)} record_id values: {repeated[:5]}"
         )
+    total = len(rows)
     if limit is not None:
         rows = rows[:limit]
         if not rows:
             raise SystemExit(f"--limit {limit} selects no rows from {path}")
-    return rows
+    return rows, total, identifiers
 
 
 def preflight(rows, manifest_path):
@@ -364,6 +543,30 @@ def main():
         help="refuse to run unless the manifest has this digest, to pin a frozen input set",
     )
     parser.add_argument("--limit", type=int, default=None, help="fold only the first N rows")
+    parser.add_argument(
+        "--expect-config-digest",
+        default=None,
+        dest="expect_config_digest",
+        help="refuse to run unless the backend configuration hashes to this digest. The "
+             "manifest digest pins what is folded; this pins what folds it, so a drifted "
+             "torch, tokenizer or weight file stops the run instead of silently producing "
+             "predictions that cannot be pooled with the ones already measured.",
+    )
+    parser.add_argument(
+        "--seed-cache",
+        action="append",
+        default=[],
+        dest="seed_cache",
+        help="a cache directory from an earlier run whose predictions this run may reuse. "
+             "Repeatable. The directory must be named for the same configuration digest.",
+    )
+    parser.add_argument(
+        "--expect-record-ids",
+        default=None,
+        dest="expect_record_ids",
+        help="a CSV whose record_id column must equal this run's manifest exactly. Use the "
+             "frozen panel, so a manifest that lost or gained rows cannot complete.",
+    )
     parser.add_argument("--threads", type=int, default=None, help="torch intra-op threads")
     parser.add_argument(
         "--blind", action="store_true",
@@ -389,9 +592,45 @@ def main():
             f"{args.expect_manifest_sha256}; the input set is not the frozen one"
         )
 
-    rows = read_manifest(manifest_bytes.decode("utf-8"), args.manifest, args.limit)
+    rows, manifest_rows, manifest_ids = read_manifest(
+        manifest_bytes.decode("utf-8"), args.manifest, args.limit
+    )
+    covers_manifest = len(rows) == manifest_rows
+
+    # The frozen panel defines the population. Verifying the manifest against it here, before
+    # the checkpoint is loaded, is what stops a manifest that silently lost or gained rows
+    # from folding to completion and reporting success over the wrong set.
+    if args.expect_record_ids:
+        with open(args.expect_record_ids, newline="", encoding="utf-8") as handle:
+            expected_reader = csv.DictReader(handle)
+            if "record_id" not in (expected_reader.fieldnames or []):
+                raise SystemExit(
+                    f"--expect-record-ids {args.expect_record_ids} has no record_id column"
+                )
+            expected_ids = [r["record_id"] for r in expected_reader]
+        missing = sorted(set(expected_ids) - set(manifest_ids))
+        extra = sorted(set(manifest_ids) - set(expected_ids))
+        if missing or extra:
+            raise SystemExit(
+                f"the manifest's record ids do not match {args.expect_record_ids}: "
+                f"{len(missing)} missing, {len(extra)} unexpected. "
+                f"missing for example {missing[:5]}; unexpected for example {extra[:5]}"
+            )
+        if len(expected_ids) != len(set(expected_ids)):
+            raise SystemExit(
+                f"--expect-record-ids {args.expect_record_ids} repeats record ids, so it "
+                "cannot define the expected population"
+            )
+        print(f"record ids match {args.expect_record_ids}: {len(expected_ids)} ids",
+              flush=True)
     prepared = preflight(rows, args.manifest)
     passthrough = [c for c in rows[0] if c not in ("record_id", "sequence")]
+
+    # The journal is read before the checkpoint, which takes minutes to load. A journal that
+    # has been altered is a reason to stop at once, not after a long load.
+    os.makedirs(args.outdir, exist_ok=True)
+    journal = journal_path(args.outdir, manifest_sha256)
+    history = load_journal(journal)
 
     print(f"resolving {args.model}@{args.revision[:8]} weights", flush=True)
     weights = resolve_weights(args)
@@ -403,9 +642,17 @@ def main():
     )
     config = backend_config(args, versions, weights, resolved_passes, torch.get_num_threads())
     digest = config_digest(config)
+    if args.expect_config_digest and digest != args.expect_config_digest:
+        raise SystemExit(
+            f"backend configuration digest {digest} does not match the expected "
+            f"{args.expect_config_digest}. Predictions made under this configuration cannot "
+            f"be pooled with those already measured. The keying fields are "
+            f"{list(CACHE_IDENTITY_FIELDS)}."
+        )
 
     cache_dir = os.path.join(args.outdir, "cache", f"esmfold_v1_{digest}")
     os.makedirs(cache_dir, exist_ok=True)
+    seed_cache(cache_dir, digest, args.seed_cache)
     environments = record_cache_environment(cache_dir, config, digest)
     if environments > 1:
         print(
@@ -435,12 +682,16 @@ def main():
             {
                 "config": config,
                 "config_digest": digest,
-                "cache_dir": os.path.relpath(cache_dir, repo_root),
+                "cache_dir": recorded_path(cache_dir, repo_root),
                 "run_id": run_id,
-                "manifest": os.path.relpath(os.path.abspath(args.manifest), repo_root),
+                "manifest": recorded_path(args.manifest, repo_root),
                 "manifest_sha256": manifest_sha256,
                 "requested_rows": len(rows),
+                "manifest_rows": manifest_rows,
+                "covers_manifest": covers_manifest,
                 "limit": args.limit,
+                "seed_cache": list(args.seed_cache),
+                "expect_record_ids": args.expect_record_ids,
                 "blind": bool(args.blind),
                 "plddt_units": PLDDT_UNITS,
                 "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -453,8 +704,32 @@ def main():
     print(f"cache {cache_dir}\nrun   {run_dir}", flush=True)
 
     fieldnames = ["record_id"] + passthrough + OBSERVATION_FIELDS
+
+    if history:
+        resolved_before = sum(1 for v in history.values() if any(e["status"] == "ok" for e in v))
+        failed_before = sum(1 for v in history.values()
+                            if v and all(e["status"] != "ok" for e in v))
+        print(
+            f"journal {journal}\n"
+            f"  {len(history)} record ids already attempted: {resolved_before} resolved, "
+            f"{failed_before} still failing",
+            flush=True,
+        )
+    else:
+        print(f"journal {journal} (new)", flush=True)
+
     folded = {}
     observations = []
+
+    def publish(record):
+        """Record one resolved observation in memory and on the disk, in that order."""
+        observations.append(record)
+        entry = dict(record)
+        entry["journal_version"] = JOURNAL_VERSION
+        entry["run_id"] = run_id
+        entry["resolved_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        append_journal(journal, entry)
+
     for index, item in enumerate(prepared, start=1):
         row, clean, sequence_digest = item["row"], item["clean"], item["digest"]
         record = {key: row.get(key, "") for key in passthrough}
@@ -469,6 +744,23 @@ def main():
         record["cache_quarantined"] = 0
         record["inference_seconds"] = 0.0
 
+        prior_failures = [e for e in history.get(row["record_id"], [])
+                          if e["status"] != "ok"]
+        already_ok = any(e["status"] == "ok" for e in history.get(row["record_id"], []))
+        if prior_failures and not already_ok and len(prior_failures) >= MAX_ATTEMPTS:
+            # The plan allows one technical retry. Counting attempts from the journal is what
+            # makes that a budget rather than a per-invocation reset, which would let a
+            # record that fails deterministically be retried once on every restart.
+            record["status"] = "failed"
+            record["failure_reason"] = (
+                f"retry budget exhausted: {len(prior_failures)} prior failed attempts, "
+                f"limit {MAX_ATTEMPTS}"
+            )
+            publish(record)
+            print(f"[{index}/{len(prepared)}] {record['record_id']} SKIPPED "
+                  f"(retry budget exhausted after {len(prior_failures)} attempts)", flush=True)
+            continue
+
         if sequence_digest in folded:
             prior = folded[sequence_digest]
             record.update({k: prior[k] for k in OBSERVATION_FIELDS})
@@ -479,7 +771,7 @@ def main():
             # No cache file was examined for a repeat, so a quarantine recorded against the
             # first occurrence must not be counted again here.
             record["cache_quarantined"] = 0
-            observations.append(record)
+            publish(record)
             print(f"[{index}/{len(prepared)}] {record['record_id']} memory_reuse", flush=True)
             continue
 
@@ -487,11 +779,21 @@ def main():
         try:
             source, elapsed = "inference", 0.0
             info = None
+            published = None
             if os.path.exists(pdb_path):
                 try:
-                    info = validate.inspect_file(pdb_path, clean)
+                    # One read, validated and hashed as the same bytes. Validating the file
+                    # and then reopening it to hash leaves a gap in which the file can be
+                    # replaced, and the run would then record a digest for bytes that were
+                    # never checked against the sequence. This is the same race the manifest
+                    # read closed, in the cache path.
+                    with open(pdb_path, "rb") as handle:
+                        published = handle.read()
+                    info = validate.inspect(published.decode("utf-8"), clean,
+                                            source=str(pdb_path))
                     source = "disk_reuse"
-                except PdbError as error:
+                except (PdbError, OSError, UnicodeDecodeError) as error:
+                    published = None
                     moved = quarantine(pdb_path)
                     record["cache_quarantined"] = 1
                     print(
@@ -507,28 +809,31 @@ def main():
                 # Validate before publishing, so the cache never holds a file that would be
                 # accepted on a later run without being re-checked.
                 info = validate.inspect(pdb_text, clean, source=f"{record['record_id']} (fresh)")
+                published = pdb_text.encode("utf-8")
                 write_atomic(pdb_path, lambda handle: handle.write(pdb_text))
         except Exception as error:  # noqa: BLE001 - one failure must not stop the batch
             record["status"] = "failed"
             record["failure_reason"] = f"{type(error).__name__}: {error}"
-            observations.append(record)
+            publish(record)
             print(f"[{index}/{len(prepared)}] {record['record_id']} FAILED "
                   f"{visible(error, args.blind)}", flush=True)
             continue
 
         record["status"] = "ok"
         record["source"] = source
-        record["pdb_file"] = os.path.relpath(pdb_path, repo_root)
-        record["pdb_sha256"] = sha256_file(pdb_path)
+        record["pdb_file"] = recorded_path(pdb_path, repo_root)
+        # The digest of the bytes that were validated, not of whatever the path holds now.
+        record["pdb_sha256"] = hashlib.sha256(published).hexdigest()
         record["inference_seconds"] = round(elapsed, 3)
         for key in (
             "n_residues", "n_atom_records", "n_ca_records",
             "mean_plddt_all_atom_points", "mean_plddt_ca_points",
             "min_plddt_ca_points", "max_plddt_ca_points",
+            "min_ca_step_angstrom", "max_ca_step_angstrom",
         ):
             record[key] = info[key]
         folded[sequence_digest] = record
-        observations.append(record)
+        publish(record)
         confidence = ("pLDDT(CA)=withheld" if args.blind
                       else f"pLDDT(CA)={info['mean_plddt_ca_points']:.2f}")
         print(
@@ -575,6 +880,35 @@ def main():
             print(f"  {record['record_id']}: {reason}", flush=True)
         return 1
 
+    # Completion is a property of the frozen manifest, not of one invocation. The journal is
+    # re-read from the disk so that records resolved by earlier runs count towards it, and so
+    # that what is asserted is what was actually written rather than what is held in memory.
+    final = load_journal(journal)
+    resolved_ids = {rid for rid, entries in final.items()
+                    if any(e["status"] == "ok" for e in entries)}
+    outstanding = sorted(set(manifest_ids) - resolved_ids)
+
+    reasons = []
+    if not covers_manifest:
+        reasons.append(
+            f"this run requested {len(rows)} of the manifest's {manifest_rows} rows "
+            f"(--limit {args.limit})"
+        )
+    if outstanding:
+        reasons.append(
+            f"{len(outstanding)} of the manifest's {manifest_rows} record ids have no "
+            f"resolved observation in the journal, for example {outstanding[:5]}"
+        )
+    if reasons:
+        print(
+            "\nthis run resolved every observation it requested, but the manifest is not "
+            "complete, so no completion marker was written:\n  " + "\n  ".join(reasons),
+            flush=True,
+        )
+        # Resolving everything that was asked for is a successful run. The absence of the
+        # marker, not a failure status, is what records that the panel is unfinished.
+        return 0
+
     write_atomic(
         os.path.join(run_dir, "COMPLETE"),
         lambda handle: handle.write(
@@ -583,7 +917,11 @@ def main():
                     "run_id": run_id,
                     "config_digest": digest,
                     "manifest_sha256": manifest_sha256,
+                    "manifest_rows": manifest_rows,
+                    "covers_manifest": covers_manifest,
                     "observations": len(observations),
+                    "resolved_record_ids": len(resolved_ids),
+                    "journal": recorded_path(journal, repo_root),
                     "peak_rss_bytes": peak_rss_bytes(),
                     "finished_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 },
@@ -592,7 +930,8 @@ def main():
             )
         ),
     )
-    print("  all requested observations resolved; COMPLETE written", flush=True)
+    print(f"  every one of the manifest's {manifest_rows} record ids is resolved; "
+          f"COMPLETE written", flush=True)
     return 0
 
 

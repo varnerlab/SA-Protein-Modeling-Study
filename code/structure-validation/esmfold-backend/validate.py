@@ -105,6 +105,13 @@ def parse_atoms(text, source="<string>"):
             "chain": line[21],
             "resseq": resseq,
             "bfactor": bfactor,
+            # The coordinates were parsed only to check that they were finite and were then
+            # discarded, which is why nothing downstream could examine the geometry. A cache
+            # of files whose every atom sat at the origin passed every check and completed
+            # the whole frozen panel.
+            "x": x,
+            "y": y,
+            "z": z,
         })
 
     if not atoms:
@@ -189,7 +196,84 @@ def plddt_points(atoms, source="<string>"):
     return all_atoms, alpha_carbons
 
 
-def measure(text, source="<string>"):
+# A predicted residue always carries its backbone. Across 76,449 residues of real output from
+# this backend every residue had all four, the smallest residue carried exactly these four, and
+# the largest carried fourteen atoms.
+BACKBONE = ("N", "CA", "C", "O")
+
+# Consecutive alpha carbons of a bonded pair. Real output from this backend spans 2.8805 to
+# 4.2819 angstroms over those same residues, so these bounds clear the observed range by about
+# nine tenths of an angstrom below and seven tenths above. They are wide on purpose: the job of
+# this check is to reject the physically impossible, not to grade a structure.
+CA_STEP_ANGSTROM = (2.0, 5.0)
+
+
+def geometry(atoms, source="<string>", require_backbone=False):
+    """Measure the backbone geometry, and when asked, require it to be possible.
+
+    Returns the shortest and longest distance between the alpha carbons of consecutively
+    numbered residues. Residues whose numbering is not consecutive are skipped, because a
+    cropped reference structure has gaps where residues were unresolved and the two sides of
+    a gap are not bonded.
+
+    require_backbone is off by default because `measure` is also used to read cropped
+    reference structures, which hold alpha carbons alone. It is on for predictions, where a
+    missing backbone atom means the file is not output from this backend.
+    """
+    residues_seen = {}
+    for atom in atoms:
+        residues_seen.setdefault(atom["resseq"], {})[atom["name"]] = (
+            atom["x"], atom["y"], atom["z"]
+        )
+    numbers = sorted(residues_seen)
+
+    if require_backbone:
+        incomplete = [n for n in numbers
+                      if any(name not in residues_seen[n] for name in BACKBONE)]
+        if incomplete:
+            missing = sorted(set(BACKBONE) - set(residues_seen[incomplete[0]]))
+            raise PdbError(
+                f"{source}: {len(incomplete)} of {len(numbers)} residues are missing backbone "
+                f"atoms, the first being residue {incomplete[0]} without {missing}. A "
+                f"prediction from this backend carries N, CA, C and O on every residue."
+            )
+        for number in numbers:
+            places = list(residues_seen[number].values())
+            if len(set(places)) != len(places):
+                raise PdbError(
+                    f"{source}: residue {number} has two atoms at identical coordinates"
+                )
+
+    steps = []
+    for first, second in zip(numbers, numbers[1:]):
+        if second != first + 1:
+            continue
+        here, there = residues_seen[first].get("CA"), residues_seen[second].get("CA")
+        if here is None or there is None:
+            continue
+        steps.append(math.dist(here, there))
+
+    if require_backbone:
+        if not steps:
+            raise PdbError(f"{source}: no consecutively numbered residue pair to measure")
+        low, high = CA_STEP_ANGSTROM
+        for (first, second), step in zip(
+            [(a, b) for a, b in zip(numbers, numbers[1:]) if b == a + 1], steps
+        ):
+            if not low <= step <= high:
+                raise PdbError(
+                    f"{source}: alpha carbons of residues {first} and {second} are "
+                    f"{step:.4f} angstroms apart, outside {low}-{high}. A bonded pair cannot "
+                    f"be this far apart or this close together."
+                )
+
+    return {
+        "min_ca_step_angstrom": round(min(steps), 4) if steps else "",
+        "max_ca_step_angstrom": round(max(steps), 4) if steps else "",
+    }
+
+
+def measure(text, source="<string>", require_backbone=False):
     """Parse a structure and return its measurements without checking which protein it is.
 
     A truncated file is internally consistent: one chain, contiguous numbering, one alpha
@@ -204,7 +288,9 @@ def measure(text, source="<string>"):
     all_atoms, alpha_carbons = plddt_points(atoms, source)
     if len(alpha_carbons) != len(ordered):
         raise PdbError(f"{source}: {len(alpha_carbons)} alpha carbons for {len(ordered)} residues")
+    shape = geometry(atoms, source, require_backbone)
     return {
+        **shape,
         "sequence": sequence,
         "sequence_sha256": sha256_text(sequence),
         "n_residues": len(ordered),
@@ -226,7 +312,7 @@ def inspect(text, expect_sequence, source="<string>"):
     structure of one residue. The sequence comparison is the only check that detects a
     truncated file or a well-formed prediction of the wrong protein.
     """
-    info = measure(text, source)
+    info = measure(text, source, require_backbone=True)
     if info["sequence"] != expect_sequence:
         raise PdbError(
             f"{source}: sequence mismatch, expected {len(expect_sequence)} residues "
